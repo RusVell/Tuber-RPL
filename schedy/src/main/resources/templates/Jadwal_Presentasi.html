@@ -43,7 +43,7 @@
                   <option
                     th:each="semester : ${daftarSemester}"
                     th:value="${semester.idSemester}"
-                    th:text="${semester.namaSemester}"
+                    th:text="'Semester ' + ${semester.jenisSemester} + ' ' + ${#strings.substring(semester.tahunAjaran, 2, 4)} + '/' + ${#strings.substring(semester.tahunAjaran, 7, 9)}"
                     th:selected="${semester.idSemester == selectedIdSemester}"
                   ></option>
                 </select>
@@ -141,11 +141,8 @@
               <div
                 class="schedule-card"
                 th:each="slot : ${daftarSlot}"
-                th:style="'grid-column: ' + (slot.tanggal.dayOfWeek.value + 1)
-       + '; grid-row: ' +
-       (2 + ((slot.jamMulai.hour - 8) * 2) +
-       (slot.jamMulai.minute / 30)) +
-       ' / span ' + ((slot.durasiMenit + 29) / 30)"
+                th:style="'grid-column: ' + ${(slot.tanggal.dayOfWeek.value + 1)}
+       + '; grid-row: ' + (2 + (${(slot.jamMulai.hour - 8)} * 2) + ${(slot.jamMulai.minute / 30)}) +' / span ' + (${(slot.durasiMenit + 29)} / 30)"
               >
                 <strong
                   th:text="|${slot.kelas.mataKuliah.kodeMatkul} - Kelas ${slot.kelas.namaKelas}|"
