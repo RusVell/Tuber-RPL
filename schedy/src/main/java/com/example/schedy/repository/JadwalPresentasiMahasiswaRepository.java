@@ -15,5 +15,7 @@ public interface JadwalPresentasiMahasiswaRepository extends JpaRepository<Jadwa
     Optional<JadwalPresentasiMahasiswa> findByKelompok_IdKelompok(Integer idKelompok);
 
     Optional<JadwalPresentasiMahasiswa> findBySlot_IdSlot(Integer idSlot);
+    
+    List<JadwalPresentasiMahasiswa> findBySlot_IdSlotIn(List<Integer> idSlot);
 }
 
