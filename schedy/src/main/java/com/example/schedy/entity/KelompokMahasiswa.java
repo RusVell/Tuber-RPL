@@ -27,6 +27,9 @@ public class KelompokMahasiswa {
     @Transient
     private Integer jumlahAnggotaKelompok;
 
+    @Transient
+    private String terdaftar;
+
     public KelompokMahasiswa() {}
 
     public Integer getIdKelompok() {
@@ -75,5 +78,13 @@ public class KelompokMahasiswa {
 
     public void setNamaKelompok(String namaKelompok) {
         this.namaKelompok = namaKelompok;
+    }
+
+    public String getTerdaftar() {
+        return this.terdaftar;
+    }
+
+    public void setTerdaftar(String terdaftar) {
+        this.terdaftar = terdaftar;
     }
 }
