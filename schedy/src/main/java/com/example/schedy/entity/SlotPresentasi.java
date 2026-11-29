@@ -29,6 +29,12 @@ public class SlotPresentasi {
     @Column(name = "lokasi", length = 100)
     private String lokasi;
 
+    @Transient
+    private String terdaftar;
+
+    @Transient
+    private String namaKelompok;
+    
     public SlotPresentasi() {}
 
     public LocalTime getJamSelesai() {
@@ -82,5 +88,21 @@ public class SlotPresentasi {
 
     public void setLokasi(String lokasi) {
         this.lokasi = lokasi;
+    }
+
+    public String getTerdaftar() {
+        return this.terdaftar;
+    }
+
+    public void setTerdaftar(String terdaftar) {
+        this.terdaftar = terdaftar;
+    }
+
+    public String getNamaKelompok() {
+        return this.namaKelompok;
+    }
+
+    public void setNamaKelompok(String namaKelompok) {
+        this.namaKelompok = namaKelompok;
     }
 }
