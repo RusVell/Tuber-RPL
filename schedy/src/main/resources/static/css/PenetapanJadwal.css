@@ -100,28 +100,30 @@
     background-color: #fff;
 }
 
-#card-DaftarkanJadwal > :nth-child(2) div{
+#card-DaftarkanJadwal> :nth-child(2) div {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-#list-kelompok{
+#list-kelompok {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-height: 100px;
     max-height: 100px;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #c8e6c4 transparent;
 }
 
-#card-DaftarkanJadwal > :nth-child(3) > h4{
+
+#card-DaftarkanJadwal> :nth-child(3)>h4 {
     border-bottom: 2px solid #aaa;
     margin-bottom: 16px;
 }
 
-.detailKelompok{
+.detailKelompok {
     list-style: none;
     display: flex;
     box-sizing: border-box;
@@ -132,33 +134,34 @@
     height: 30px;
     border-radius: 8px;
     gap: 80px;
-    flex-shrink: 0; 
+    flex-shrink: 0;
 }
 
-#list-kelompok li > :nth-child(1){
+#list-kelompok li> :nth-child(1) {
     width: 150px;
 }
 
-#list-kelompok li > :nth-child(2){
+#list-kelompok li> :nth-child(2) {
     width: 130px;
 }
 
-#card-DaftarkanJadwal > :nth-child(4) > h4{
+#card-DaftarkanJadwal> :nth-child(4)>h4 {
     border-bottom: 2px solid #aaa;
     margin-bottom: 16px;
 }
 
-#list-slotPresentasi{
+#list-slotPresentasi {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    height: 100px;
     max-height: 100px;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #c8e6c4 transparent;
 }
 
-.slotPresentasi{
+.slotPresentasi {
     list-style: none;
     display: flex;
     box-sizing: border-box;
@@ -169,10 +172,10 @@
     height: 90px;
     border-radius: 8px;
     gap: 24px;
-    flex-shrink: 0; 
+    flex-shrink: 0;
 }
 
-.slotPresentasi > :nth-child(1){
+.slotPresentasi> :nth-child(1) {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -191,7 +194,14 @@
     width: 350px;
 }
 
-#list-slotPresentasi + div{
+#list-slotPresentasi+div {
     margin-top: 30px;
 }
 
+.status-terdaftar {
+    color: green;
+}
+
+.status-belumTerdaftar {
+    color: red;
+}

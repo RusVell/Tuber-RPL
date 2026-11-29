@@ -26,38 +26,45 @@
                     <div>
                         <h3>Buat Slot Presentasi Baru</h3>
                     </div>
-                    <form action="">
+                    <form th:action="@{/dosen/penetapanJadwal/buatslotpresentasi}" method="post" id="form">
                         <div>
                             <label for="" class="text">Mata Kuliah & Kelas</label>
                             <select class="input-MatkulAndKelas" name="idKelas" id="idKelas" required>
                                 <option value="" disabled selected>Pilih Mata Kuliah & Kelas</option>
+                                <option th:each="kelas : ${daftarKelas}" th:value="${kelas.idKelas}"
+                                    th:text="|${kelas.mataKuliah.namaMatkul} Kelas ${kelas.namaKelas}|">Mata Kuliah &
+                                    Kelas
+                                </option>
                             </select>
                         </div>
 
                         <div>
-                            <label for="" class="text">Lokasi Ruangan</label>
-                            <input type="text" class="input-MatkulAndKelas" name="ruangan" id="ruangan" placeholder="Contoh: Lab Informatika">
+                            <label for="lokasiRuangan" class="text">Lokasi Ruangan</label>
+                            <input type="text" class="input-MatkulAndKelas" name="lokasiRuangan" id="lokasiRuangan"
+                                placeholder="Contoh: Lab Informatika" minlength="5" required>
                         </div>
 
                         <div id="wrapp-inputJadwal">
                             <div class="wrapp-input">
                                 <div>
-                                    <label for="" class="text">Tanggal Presentasi</label>
-                                    <input type="date" class="input-jadwal">
+                                    <label for="tanggal" class="text">Tanggal Presentasi</label>
+                                    <input type="date" class="input-jadwal" name="tanggal" id="tanggal" required>
                                 </div>
                                 <div>
-                                    <label for="" class="text">Jam Mulai</label>
-                                    <input type="time" class="input-jadwal">
+                                    <label for="waktuMulai" class="text">Jam Mulai</label>
+                                    <input type="time" class="input-jadwal" name="waktuMulai" id="waktuMulai" required>
                                 </div>
                             </div>
                             <div class="wrapp-input">
                                 <div>
-                                    <label for="" class="text">Durasi</label>
-                                    <input type="number" class="input-jadwal" placeholder="30" min="20">
+                                    <label for="durasi" class="text">Durasi</label>
+                                    <input type="number" class="input-jadwal" placeholder="30" min="20" max="90"
+                                        name="durasi" id="durasi" required>
                                 </div>
                                 <div>
-                                    <label for="" class="text">Jam Selesai</label>
-                                    <input type="time" class="input-jadwal">
+                                    <label for="waktuSelesai" class="text">Jam Selesai</label>
+                                    <input type="time" class="input-jadwal" name="waktuSelesai" id="waktuSelesai"
+                                        readonly>
                                 </div>
                             </div>
                         </div>
@@ -73,59 +80,66 @@
                     </div>
                     <div>
                         <div>
-                            <label for="" class="text">Pilih Kelas</label>
-                            <select class="input-MatkulAndKelas" name="idKelas" id="idKelas" required>
-                                <option value="" disabled selected>Pilih Mata Kuliah & Kelas</option>
-                            </select>
+                            <form th:action="@{/dosen/penetapanJadwal}" method="get">
+                                <label for="filterIdKelas" class="text">Pilih Kelas</label>
+                                <select class="input-MatkulAndKelas" name="filterIdKelas" id="filterIdKelas"
+                                    onchange="this.form.submit()">
+                                    <option value="" disabled selected>Pilih Mata Kuliah & Kelas</option>
+                                    <option th:each="kelas : ${daftarKelas}" th:value="${kelas.idKelas}"
+                                        th:text="|${kelas.mataKuliah.namaMatkul} Kelas ${kelas.namaKelas}|"
+                                        th:selected="${kelas.idKelas == selectedIdKelas}"></option>
+                                </select>
+                            </form>
                         </div>
                     </div>
                     <div>
                         <h4>Kelompok Tugas Besar</h4>
-                        <ul id="list-kelompok">
-                            <li class="detailKelompok">
-                                <span>Kelompok 1 - ABC</span>
-                                <span>Belum Terdaftar</span>
-                            </li>
-                            <li class="detailKelompok">
-                                <span>Kelompok 2 - BCD</span>
-                                <span>Terdaftar</span>
-                            </li>
-                            <li class="detailKelompok">
-                                <span>Kelompok 3 - CDF</span>
-                                <span>Terdaftar</span>
-                            </li>
-                            <li class="detailKelompok">
-                                <span>Kelompok 3 - CDF</span>
-                                <span>Terdaftar</span>
-                            </li>
-                        </ul>
+                        <form th:action="@{/dosen/penetapanJadwal}" method="get">
+                            <ul id="list-kelompok">
+                                <li class="detailKelompok" th:each="kelompok :${daftarKelompok}">
+                                    <span th:text="${kelompok.namaKelompok}">Nama Kelompok</span>
+                                    <span th:text="${kelompok.terdaftar}"
+                                        th:classappend="${kelompok.terdaftar == 'Terdaftar'} ? 'status-terdaftar' : 'status-belumTerdaftar'">
+                                        Status Terdaftar
+                                    </span>
+                                </li>
+                            </ul>
+                        </form>
                     </div>
                     <div>
                         <h4>Slot Presentasi</h4>
-                        <form action="">
+                        <form th:action="@{/dosen/penetapanJadwal/daftarjadwalkelompok}" method="post">
                             <ul id="list-slotPresentasi">
-                                <li class="slotPresentasi">
+                                <li class="slotPresentasi" th:each="slotpresentasi :${daftarSlotPresentasi}">
                                     <div>
-                                        <span>18</span>
-                                        <span class="bulan">Januari</span>
+                                        <span th:text="${#temporals.day(slotpresentasi.tanggal)}">Tanggal</span>
+                                        <span
+                                            th:text="${#temporals.format(slotpresentasi.tanggal, 'MMM ', new java.util.Locale('id', 'ID'))}">Bulan</span>
                                     </div>
                                     <div>
-                                        <label for="" class="text">08.00 - 09.00 Lab Informatika</label>
-                                        <select class="input-Kelompok" name="idKelas" id="idKelas" required>
-                                            <option value="" disabled selected>Pilih Kelas</option>
+                                        <label for="idKelasSelect" class="text"
+                                            th:text="|${#temporals.format(slotpresentasi.jamMulai, 'HH.mm')} - ${#temporals.format(slotpresentasi.jamSelesai, 'HH.mm')} ${slotpresentasi.lokasi}|">
+                                            Lokasi dan jam
+                                        </label>
+
+                                        <select class="input-Kelompok"
+                                            th:if="${slotpresentasi.terdaftar == 'Terdaftar'}" disabled>
+                                            <option value="" th:text="${slotpresentasi.namaKelompok}" disabled selected>
+                                                Nama Kelompok</option>
                                         </select>
-                                    </div>
-                                </li>
-                                <li class="slotPresentasi">
-                                    <div>
-                                        <span>18</span>
-                                        <span class="bulan">Januari</span>
-                                    </div>
-                                    <div>
-                                        <label for="" class="text">08.00 - 09.00 Lab Informatika</label>
-                                        <select class="input-Kelompok" name="idKelas" id="idKelas" required>
-                                            <option value="" disabled selected>Pilih Kelas</option>
-                                        </select>
+
+                                        <th:block th:unless="${slotpresentasi.terdaftar == 'Terdaftar'}">
+                                            <select class="input-Kelompok" name="idKelompokSelect" required>
+                                                <option value="" disabled selected>Pilih Kelompok</option>
+                                                <option th:each="kelompok : ${daftarKelompokBelumTerdaftar}"
+                                                    th:value="${kelompok.idKelompok}"
+                                                    th:text="${kelompok.namaKelompok}">
+                                                    Nama Kelompok
+                                                </option>
+                                            </select>
+
+                                            <input type="hidden" name="idSlot" th:value="${slotpresentasi.idSlot}">
+                                        </th:block>
                                     </div>
                                 </li>
                             </ul>
@@ -139,6 +153,8 @@
             </main>
         </div>
     </div>
+
+    <script th:src="@{/js/PenetapanJadwal_Dosen.js}" src="/js/PenetapanJadwal_Dosen.js" defer></script>
 </body>
 
 </html>
