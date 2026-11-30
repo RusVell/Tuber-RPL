@@ -258,8 +258,16 @@ public class DosenController {
         if (user == null || !user.getRole().equals("DOSEN"))
             return "redirect:/login";
 
-        if ((namaKelompok.length() < 3 || namaKelompok.length() > 10) || (minAnggota < 1 || minAnggota > 2)
-                || (maxAnggota < 3 || maxAnggota > 6)) {
+        if (namaKelompok.length() < 3 || namaKelompok.length() > 10) {
+            redirectAttributes.addFlashAttribute("error", "Nama kelompok harus terdiri dari 3 sampai 10 karakter.");
+            return "redirect:/dosen/dashboard";
+        }
+
+        if (minAnggota == null || maxAnggota == null
+                || minAnggota < 2 || minAnggota > 6
+                || maxAnggota < 2 || maxAnggota > 6 || maxAnggota < minAnggota) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Batas anggota harus 2 sampai 6 orang, dan maksimum tidak boleh kurang dari minimum.");
             return "redirect:/dosen/dashboard";
         }
 
@@ -290,9 +298,9 @@ public class DosenController {
         List<Map<String, String>> daftarAnggota = new ArrayList<>();
 
         for (AnggotaKelompok anggota : anggotaKelompok) {
-            String npm = anggota.getNpm();
+            String npm = anggota.getPengambilan().getMahasiswa().getNpm();
             Integer idUser = mahasiswaRepository.findIdUserByNpm(npm);
-            String name = (usersRepository.findByIdUser(idUser).getNama());
+            String name = anggota.getPengambilan().getMahasiswa().getUser().getNama();
 
             Map<String, String> mahasiswa = new HashMap<>();
             mahasiswa.put("npm", npm);

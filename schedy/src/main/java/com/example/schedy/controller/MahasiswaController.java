@@ -46,7 +46,7 @@ import jakarta.servlet.http.HttpSession;
 @Controller
 public class MahasiswaController {
 
-    public static final int MIN_ANGGOTA = 3;
+   
 
     @Autowired
     private MahasiswaRepository mahasiswaRepo;
@@ -385,7 +385,7 @@ public class MahasiswaController {
         model.addAttribute("kelompokList", kelompokList);
         model.addAttribute("anggotaPerKelompok", anggotaPerKelompok);
         model.addAttribute("calonAnggota", calonAnggota);
-        model.addAttribute("minAnggota", MIN_ANGGOTA);
+       
 
         return "kelompokMahasiswa";
     }
@@ -403,7 +403,7 @@ public class MahasiswaController {
         if (mhs == null || kelompok == null)
             return "redirect:/mahasiswa/kelompok";
 
-            Integer idKelas = kelompok.getKelas().getIdKelas();
+        Integer idKelas = kelompok.getKelas().getIdKelas();
         String balik = "redirect:/mahasiswa/kelompok?idKelas=" + idKelas;
 
         if (pengambilanRepo.findByMahasiswa_NpmAndKelas_IdKelas(mhs.getNpm(), idKelas) == null) {
@@ -445,14 +445,29 @@ public class MahasiswaController {
 
             anggotaAkhir.add(idPengambilan);
         }
-
+        Integer min = kelompok.getMinKelompok();
+        Integer max = kelompok.getMaxKelompok();
         // Tolak jika jumlah akhir belum memenuhi minimum.
-        if (anggotaAkhir.size() < MIN_ANGGOTA) {
-            ra.addFlashAttribute(
-                    "error",
-                    "Pendaftaran ditolak. Minimal " + MIN_ANGGOTA
-                            + " anggota, jumlah saat ini: "
-                            + anggotaAkhir.size() + ".");
+
+        if (min == null || max == null || min < 1 || max < min) {
+            ra.addFlashAttribute("error",
+                    "Batas anggota kelompok belum valid. Hubungi dosen.");
+            return balik;
+        }
+
+        int jumlah = anggotaAkhir.size();
+
+        if (jumlah < min) {
+            ra.addFlashAttribute("error",
+                    "Pendaftaran ditolak. Minimal " + min
+                            + " anggota, jumlah saat ini: " + jumlah + ".");
+            return balik;
+        }
+
+        if (jumlah > max) {
+            ra.addFlashAttribute("error",
+                    "Pendaftaran ditolak. Maksimal " + max
+                            + " anggota, jumlah saat ini: " + jumlah + ".");
             return balik;
         }
 
@@ -461,11 +476,11 @@ public class MahasiswaController {
             if (anggotaRepo.existsByIdPengambilan(idPengambilan)) {
                 continue;
             }
-
+            PengambilanKelas pengambilan=pengambilanRepo.findById(idPengambilan).orElseThrow(()-> new IllegalArgumentException("Data pengambilan kelas tidak ditemukan."));
             AnggotaKelompok baru = new AnggotaKelompok();
             baru.setIdKelompok(idKelompok);
             baru.setIdPengambilan(idPengambilan);
-            baru.setNPM(mhs.getNpm());
+            baru.setNPM(pengambilan.getMahasiswa().getNpm());
             anggotaRepo.save(baru);
         }
 
