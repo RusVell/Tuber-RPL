@@ -18,6 +18,18 @@ public class KelompokMahasiswa {
     @Column(name = "nama_kelompok", length = 100)
     private String namaKelompok;
 
+    @Column(name = "min_kelompok")
+    private Integer minKelompok;
+
+    @Column(name = "max_kelompok")
+    private Integer maxKelompok;
+
+    @Transient
+    private Integer jumlahAnggotaKelompok;
+
+    @Transient
+    private String terdaftar;
+
     public KelompokMahasiswa() {}
 
     public Integer getIdKelompok() {
@@ -36,11 +48,43 @@ public class KelompokMahasiswa {
         this.kelas = kelas;
     }
 
+    public Integer getMinKelompok() {
+        return this.minKelompok;
+    }
+
+    public void setMinKelompok(Integer minKelompok) {
+        this.minKelompok = minKelompok;
+    }
+
+    public Integer getMaxKelompok() {
+        return this.maxKelompok;
+    }
+
+    public Integer getJumlahAnggota() {
+        return this.jumlahAnggotaKelompok;
+    }
+
+    public void setJumlahAnggota(Integer jumlahAnggotaKelompok) {
+        this.jumlahAnggotaKelompok = jumlahAnggotaKelompok;
+    }
+
+    public void setMaxKelompok(Integer maxKelompok) {
+        this.maxKelompok = maxKelompok;
+    }
+
     public String getNamaKelompok() {
         return namaKelompok;
     }
 
     public void setNamaKelompok(String namaKelompok) {
         this.namaKelompok = namaKelompok;
+    }
+
+    public String getTerdaftar() {
+        return this.terdaftar;
+    }
+
+    public void setTerdaftar(String terdaftar) {
+        this.terdaftar = terdaftar;
     }
 }
