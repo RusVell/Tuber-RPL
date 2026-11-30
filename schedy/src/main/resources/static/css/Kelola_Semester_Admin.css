@@ -1,27 +1,57 @@
 /* Kelola semester: komponen halaman; layout mengikuti admin-layout.css. */
-.page-heading { margin-bottom: 24px; }
-.page-heading p { color: #777; font-size: 13px; }
+.page-heading {
+    margin-bottom: 24px;
+}
+
+.page-heading p {
+    color: #777;
+    font-size: 13px;
+}
+
 .semester-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
     gap: 30px;
     align-items: start;
 }
-.semester-card h2 { margin-bottom: 20px; }
-.semester-status { margin-bottom: 16px; color: var(--green); font-size: 13px; }
-.semester-status.error { color: var(--red); }
-.semester-card form { display: grid; gap: 14px; }
-.semester-card label { font-size: 13px; color: #333; font-weight: 500; }
+
+.semester-card h2 {
+    margin-bottom: 20px;
+}
+
+.semester-status {
+    margin-bottom: 16px;
+    color: #438a3d;
+    font-size: 13px;
+}
+
+.semester-status.error {
+    color: #c0392b;
+}
+
+.semester-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.semester-card label {
+    font-size: 13px;
+    color: #333;
+    font-weight: 500;
+}
+
 .field-select select {
     width: 100%;
     min-height: 42px;
     padding: 10px 14px;
-    border: 1px solid var(--border);
+    border: 1px solid #d9d9d9;
     border-radius: 8px;
     background: #fff;
     color: #444;
     font-size: 13px;
 }
+
 .add-card button[type="submit"] {
     margin-top: 12px;
     padding: 12px;
@@ -32,13 +62,41 @@
     font-size: 14px;
     cursor: pointer;
 }
-.add-card button[type="submit"]:hover { background: #b2e5ad; }
-.add-card button[type="submit"] span { margin-left: 8px; }
-.card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-.card-heading h2 { margin-bottom: 0; }
-.count { color: #888; font-size: 12px; white-space: nowrap; }
-.semester-list { display: grid; gap: 12px; list-style: none; }
-.semester-list li { padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
-@media (max-width: 1000px) {
-    .semester-grid { grid-template-columns: 1fr; }
+
+.add-card button[type="submit"]:hover {
+    background: #b2e5ad;
+}
+
+.add-card button[type="submit"] span {
+    margin-left: 8px;
+}
+
+.card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.card-heading h2 {
+    margin-bottom: 0;
+}
+
+.count {
+    color: #888;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.semester-list {
+    list-style: none;
+}
+
+.semester-list li {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    font-size: 13px;
 }

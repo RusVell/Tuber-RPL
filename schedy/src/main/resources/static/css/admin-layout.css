@@ -1,21 +1,8 @@
-/* Layout khusus admin, mengacu pada dashboard.css dan layoutMahasiswa.
-   File ini hanya dimuat halaman admin; CSS mahasiswa tetap terpisah. */
+/* Layout utama halaman admin untuk tampilan desktop. */
 .admin-page {
-    --page-background: #f3f3f3;
-    --surface: #fff;
-    --sidebar-background: #effbea;
-    --active-navigation: #93d38f;
-    --text: #111;
-    --muted: #777;
-    --line: #eee;
-    --border: #d9d9d9;
-    --green: #438a3d;
-    --pale-green: #f1f9ef;
-    --red: #c0392b;
-    --header-fill: #f7f7f7;
     min-height: 100vh;
-    background: var(--page-background);
-    color: var(--text);
+    background: #f3f3f3;
+    color: #111;
 }
 
 .admin-page,
@@ -33,14 +20,16 @@
 
 .admin-page .sidebar {
     position: fixed;
-    inset: 0 auto 0 0;
+    top: 0;
+    bottom: 0;
+    left: 0;
     z-index: 10;
     display: flex;
     flex-direction: column;
     width: 200px;
     padding: 16px 12px;
     border-right: 1px solid #dcebd7;
-    background: var(--sidebar-background);
+    background: #effbea;
 }
 
 .admin-page .brand {
@@ -67,18 +56,28 @@
     color: #333;
     font-size: 11px;
     line-height: 1.5;
-    transition: background-color .2s;
 }
 
+.admin-page .nav-link:hover {
+    background: #dcf3d4;
+}
 
-.admin-page .nav-link:hover { background: #dcf3d4; }
-.admin-page .nav-link.active { background: var(--active-navigation); }
-.admin-page .logout-link { margin-top: auto; color: var(--red); }
-.admin-page .logout-link:hover { background: #fde2e2; }
+.admin-page .nav-link.active {
+    background: #93d38f;
+}
+
+.admin-page .logout-link {
+    margin-top: auto;
+    color: #c0392b;
+}
+
+.admin-page .logout-link:hover {
+    background: #fde2e2;
+}
 
 .admin-page .asset-icon {
     display: block;
-    flex: 0 0 18px;
+    flex-shrink: 0;
     width: 18px;
     height: 18px;
     object-fit: contain;
@@ -87,12 +86,10 @@
 .admin-page .logout-image {
     width: 18px;
     height: 18px;
-    flex-basis: 18px;
-    filter: brightness(0) saturate(100%) invert(24%) sepia(94%) saturate(4151%) hue-rotate(350deg) brightness(90%) contrast(94%);
 }
 
 .admin-page .logout-icon {
-    flex: 0 0 18px;
+    flex-shrink: 0;
     width: 18px;
     height: 18px;
     fill: none;
@@ -114,7 +111,7 @@
     justify-content: flex-end;
     height: 62px;
     padding: 0 36px;
-    background: var(--surface);
+    background: #fff;
 }
 
 .admin-page .topbar-actions {
@@ -125,7 +122,6 @@
 }
 
 .admin-page .semester-select {
-    position: relative;
     display: block;
     border: 1px solid #e0e0e0;
     border-radius: 7px;
@@ -136,32 +132,23 @@
 .admin-page .semester-select select {
     width: 100%;
     min-height: 40px;
-    padding: 10px 38px 10px 16px;
+    padding: 10px 16px;
     border: 0;
-    border-radius: inherit;
-    appearance: none;
+    border-radius: 7px;
     background: transparent;
     color: #222;
     font: inherit;
 }
 
-.admin-page .semester-select::after {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    width: 7px;
-    height: 7px;
-    border-right: 1px solid #999;
-    border-bottom: 1px solid #999;
-    transform: translateY(-70%) rotate(45deg);
-    content: '';
-    pointer-events: none;
+.admin-page .profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.admin-page .profile { display: flex; align-items: center; gap: 8px; }
 .admin-page .avatar {
     display: flex;
-    flex: 0 0 36px;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: 36px;
@@ -172,6 +159,7 @@
     color: #777;
     font-size: 14px;
 }
+
 .admin-page .profile-name {
     display: flex;
     flex-direction: column;
@@ -179,39 +167,88 @@
     font-weight: 400;
     line-height: 1.15;
 }
-.admin-page .profile-name small { color: #bbb; font-size: 13px; }
+
+.admin-page .profile-name small {
+    color: #bbb;
+    font-size: 13px;
+}
 
 .admin-page main {
     min-width: 0;
     padding: 30px 36px 50px;
 }
+
 .admin-page main h1 {
     margin: 30px 0 24px;
     font-size: 36px;
     font-weight: 400;
     line-height: 1.35;
 }
-.admin-page :is(.status-card, .schedule-card, .semester-card, .upload-card, .data-card) {
+
+/* Kartu dan tabel yang dipakai bersama. */
+.admin-page .status-card,
+.admin-page .schedule-card,
+.admin-page .semester-card,
+.admin-page .upload-card,
+.admin-page .data-card {
     min-width: 0;
     padding: 24px;
     border-radius: 22px;
-    background: var(--surface);
+    background: #fff;
 }
-.admin-page :is(.schedule-heading, .semester-card) h2 { font-size: 18px; font-weight: 400; }
-.admin-page table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
+
+.admin-page .schedule-heading h2,
+.admin-page .semester-card h2 {
+    font-size: 18px;
+    font-weight: 400;
+}
+
+.admin-page table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
 .admin-page th {
     padding: 12px 14px;
-    background: var(--header-fill);
+    background: #f7f7f7;
     color: #333;
     font-size: 12px;
     font-weight: 500;
     text-align: left;
 }
-.admin-page td { padding: 16px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.admin-page :is(.table-scroll, .table-wrap) { overflow-x: auto; }
-.admin-page select { cursor: pointer; }
-.admin-page button:disabled { cursor: not-allowed; opacity: .6; }
-.admin-page :is(a, button, input, select, [tabindex]):focus-visible { outline: 2px solid #438a3d; outline-offset: 3px; }
+
+.admin-page td {
+    padding: 16px 12px;
+    border-bottom: 1px solid #eee;
+    vertical-align: middle;
+}
+
+.admin-page .table-scroll,
+.admin-page .table-wrap {
+    overflow-x: auto;
+}
+
+.admin-page select {
+    cursor: pointer;
+}
+
+.admin-page button:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.admin-page a:focus-visible,
+.admin-page button:focus-visible,
+.admin-page input:focus-visible,
+.admin-page select:focus-visible,
+.admin-page [tabindex]:focus-visible {
+    outline: 2px solid #438a3d;
+    outline-offset: 3px;
+}
+
+/* Teks tetap dapat dibaca pembaca layar. */
 .admin-page .sr-only {
     position: absolute;
     width: 1px;
@@ -222,24 +259,4 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-}
-
-@media (max-width: 700px) {
-    .admin-page .sidebar {
-        position: static;
-        width: 100%;
-        padding: 16px;
-        border-right: 0;
-        border-bottom: 1px solid #dcebd7;
-    }
-    .admin-page .main-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .admin-page .logout-link { margin-top: 12px; }
-    .admin-page .page-shell { margin-left: 0; }
-    .admin-page .topbar { height: auto; min-height: 62px; padding: 12px 16px; }
-    .admin-page .topbar-actions { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-    .admin-page .semester-form { min-width: 0; }
-    .admin-page .semester-select { max-width: 100%; }
-    .admin-page main { padding: 20px 16px 36px; }
-    .admin-page main h1 { margin: 16px 0 24px; font-size: 28px; }
-    .admin-page .profile-name { overflow-wrap: anywhere; }
 }
