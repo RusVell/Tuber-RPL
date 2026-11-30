@@ -235,6 +235,8 @@ public class DosenController {
             daftarWaktu.add(String.format("%02d:00", jam));
             daftarWaktu.add(String.format("%02d:30", jam));
         }
+        // Penanda batas akhir kalender, bukan slot setengah jam tambahan.
+        daftarWaktu.add("17:00");
 
         model.addAttribute("daftarWaktu", daftarWaktu);
 

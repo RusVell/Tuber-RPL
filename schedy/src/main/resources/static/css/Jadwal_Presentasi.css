@@ -220,7 +220,8 @@ select option {
 .calendar-grid {
   display: grid;
   grid-template-columns: 84px repeat(5, minmax(0, 1fr));
-  grid-template-rows: 48px repeat(18, 30px);
+  /* 18 slot dari 08.00 sampai 17.00, lalu penanda waktu terakhir. */
+  grid-template-rows: 48px repeat(18, 80px) ;
   position: relative;
   width: 100%;
   min-width: 800px;
@@ -264,6 +265,7 @@ select option {
   border-radius: 6px;
   font-size: 10px;
   z-index: 1;
+  margin: 3px;
 }
 
 .schedule-card strong {
