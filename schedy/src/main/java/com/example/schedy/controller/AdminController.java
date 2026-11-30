@@ -18,7 +18,9 @@ import jakarta.servlet.http.HttpSession;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -29,10 +31,10 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.example.schedy.entity.KelompokMahasiswa;
+import com.example.schedy.entity.JadwalKuliah;
 import com.example.schedy.entity.JadwalPresentasiMahasiswa;
 import com.example.schedy.repository.KelompokMahasiswaRepository;
 import com.example.schedy.repository.JadwalPresentasiMahasiswaRepository;
-import java.util.Comparator;
 
 @Controller
 public class AdminController {
@@ -74,11 +76,12 @@ public class AdminController {
 
         if (idSemester != null) {
             // Ambil kelas pada semester yang dipilih.
-            List<Integer> kelasIds = kelasRepository
-                    .findBySemester_IdSemester(idSemester)
-                    .stream()
-                    .map(Kelas::getIdKelas)
-                    .toList();
+            List<Kelas> daftarKelas = kelasRepository.findBySemester_IdSemester(idSemester);
+            List<Integer> kelasIds = new ArrayList<>();
+
+            for (Kelas kelas : daftarKelas) {
+                kelasIds.add(kelas.getIdKelas());
+            }
 
             if (!kelasIds.isEmpty()) {
                 kelompokList = kelompokRepository
@@ -86,9 +89,11 @@ public class AdminController {
             }
 
             // Ambil jadwal milik kelompok pada semester tersebut.
-            List<Integer> kelompokIds = kelompokList.stream()
-                    .map(KelompokMahasiswa::getIdKelompok)
-                    .toList();
+            List<Integer> kelompokIds = new ArrayList<>();
+
+            for (KelompokMahasiswa kelompok : kelompokList) {
+                kelompokIds.add(kelompok.getIdKelompok());
+            }
 
             if (!kelompokIds.isEmpty()) {
                 jadwalList.addAll(
@@ -98,16 +103,32 @@ public class AdminController {
         }
 
         // Urutkan berdasarkan tanggal, lalu jam mulai.
-        jadwalList.sort(
-                Comparator.comparing(
-                        (JadwalPresentasiMahasiswa j) -> j.getSlot().getTanggal())
-                        .thenComparing(j -> j.getSlot().getJamMulai()));
+        jadwalList.sort((jadwal1, jadwal2) -> {
+            LocalDate tanggal1 = jadwal1.getSlot().getTanggal();
+            LocalDate tanggal2 = jadwal2.getSlot().getTanggal();
 
-        // Hitung kelompok, bukan jumlah baris jadwal.
-        long sudahDijadwalkan = jadwalList.stream()
-                .map(j -> j.getKelompok().getIdKelompok())
-                .distinct()
-                .count();
+            int hasilTanggal = tanggal1.compareTo(tanggal2);
+
+            // Jika tanggal berbeda, urutkan berdasarkan tanggal.
+            if (hasilTanggal != 0) {
+                return hasilTanggal;
+            }
+
+            // Jika tanggal sama, urutkan berdasarkan jam mulai.
+            LocalTime jam1 = jadwal1.getSlot().getJamMulai();
+            LocalTime jam2 = jadwal2.getSlot().getJamMulai();
+
+            return jam1.compareTo(jam2);
+        });
+
+        // Set menyimpan ID unik agar setiap kelompok dihitung sekali.
+        Set<Integer> kelompokTerjadwal = new HashSet<>();
+
+        for (JadwalPresentasiMahasiswa jadwal : jadwalList) {
+            kelompokTerjadwal.add(jadwal.getKelompok().getIdKelompok());
+        }
+
+        long sudahDijadwalkan = kelompokTerjadwal.size();
 
         model.addAttribute("TotalKelompok", kelompokList.size());
         model.addAttribute("jumlahscheduled", sudahDijadwalkan);
@@ -150,7 +171,8 @@ public class AdminController {
         if (halaman.startsWith("redirect:"))
             return halaman;
 
-        boolean tahunValid = tahunAjaran.matches("\\d{4}/\\d{4}");
+        boolean tahunValid = tahunAjaran.matches("\\d{4}/\\d{4}"); // mengecek tahun dengan d adalah 1 digit angka
+                                                                   // diikuti {4} 4kali pola
         boolean jenisValid = jenisSemester.equals("Ganjil")
                 || jenisSemester.equals("Genap");
 
@@ -216,8 +238,8 @@ public class AdminController {
 
         isiDataAkademik(session, model, "akun");
 
-        if (blankOrLong(form.nama(), 100)
-                || blankOrLong(form.nomor_induk(), 20)
+        if (inputKosongAtauKepanjangan(form.nama(), 100)
+                || inputKosongAtauKepanjangan(form.nomor_induk(), 20)
                 || !AkademicDataService.ROLES.contains(form.role())) {
             errors.reject("akun.invalid", "Data akun tidak valid.");
         }
@@ -246,8 +268,8 @@ public class AdminController {
         if (view.startsWith("redirect:"))
             return view;
         Integer semesterId = isiDataAkademik(session, model, "mata-kuliah");
-        if (blankOrLong(form.kode_matkul(), 20) || blankOrLong(form.nama_matkul(), 100)
-                || blankOrLong(form.nama_kelas(), 20) || blankOrLong(form.nip_dosen(), 20)
+        if (inputKosongAtauKepanjangan(form.kode_matkul(), 20) || inputKosongAtauKepanjangan(form.nama_matkul(), 100)// inputkosongatau kepanjangan                                                                                                     
+                || inputKosongAtauKepanjangan(form.nama_kelas(), 20) || inputKosongAtauKepanjangan(form.nip_dosen(), 20)
                 || form.sks() == null || form.sks() < 1 || form.sks() > 24)
             errors.reject("matkul.required", "Isi seluruh kolom; SKS harus berupa angka 1 sampai 24.");
         if (semesterId == null)
@@ -281,9 +303,8 @@ public class AdminController {
             errors.reject("kuliah.semester", "Pilih semester terlebih dahulu.");
         }
 
-        if (blankOrLong(form.kode_matkul(), 20)
-                || blankOrLong(form.nama_kelas(), 20)
-                || blankOrLong(form.ruangan(), 100)
+        if (inputKosongAtauKepanjangan(form.kode_matkul(), 20) || inputKosongAtauKepanjangan(form.nama_kelas(), 20)
+                || inputKosongAtauKepanjangan(form.ruangan(), 100)
                 || form.hari() == null
                 || !AkademicDataService.DAYS.contains(form.hari())
                 || form.jam_mulai() == null
@@ -333,10 +354,10 @@ public class AdminController {
             errors.reject("ujian.semester", "Pilih semester terlebih dahulu.");
         }
 
-        if (blankOrLong(form.kode_matkul(), 20)
-                || blankOrLong(form.nama_kelas(), 20)
-                || blankOrLong(form.jenis_ujian(), 50)
-                || blankOrLong(form.ruangan(), 100)
+        if (inputKosongAtauKepanjangan(form.kode_matkul(), 20)
+                || inputKosongAtauKepanjangan(form.nama_kelas(), 20)
+                || inputKosongAtauKepanjangan(form.jenis_ujian(), 50)
+                || inputKosongAtauKepanjangan(form.ruangan(), 100)
                 || form.tanggal() == null
                 || form.jam_mulai() == null
                 || form.jam_selesai() == null) {
@@ -346,93 +367,133 @@ public class AdminController {
         if (errors.hasErrors())
             return halaman;
 
-        if (!form.jam_selesai().isAfter(form.jam_mulai())) {
-            errors.reject("ujian.time", "Jam selesai harus setelah jam mulai.");
-            return halaman;
+        // Gunakan service yang sama dengan impor CSV untuk memeriksa bentrok.
+        UjianForm dataUjian = new UjianForm(form.kode_matkul(), form.nama_kelas(), form.jenis_ujian(),
+                form.tanggal(), form.jam_mulai(), form.jam_selesai(), form.ruangan());
+        try {
+            AkademicDataService.tambahJadwalUjian(dataUjian, semesterId);
+            redirect.addFlashAttribute("ujianSuccess", "Jadwal ujian berhasil ditambahkan.");
+            return "redirect:/admin/data-akademik?kategori=jadwal-ujian";
+        } catch (IllegalArgumentException e) {
+            errors.reject("ujian.invalid", e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            errors.reject("ujian.data", "Jadwal ujian tidak dapat disimpan. Periksa data kelas.");
         }
-
-        List<Kelas> daftarKelas = AkademicDataService.cariKelas(
-                form.kode_matkul().strip(),
-                form.nama_kelas().strip(),
-                semesterId);
-
-        if (daftarKelas.size() != 1) {
-            errors.reject("ujian.class", "Kelas tidak ditemukan atau tidak unik.");
-            return halaman;
-        }
-
-        Kelas kelas = daftarKelas.get(0);
-
-        for (JadwalUjian jadwal : jadwalUjianRepository.findByKelas_IdKelas(kelas.getIdKelas())) {
-            if (form.tanggal().equals(jadwal.getTanggal())
-                    && form.jam_mulai().equals(jadwal.getJamMulai())) {
-                errors.reject("ujian.duplicate", "Jadwal ujian sudah ada.");
-                return halaman;
-            }
-        }
-
-        JadwalUjian ujian = new JadwalUjian();
-        ujian.setKelas(kelas);
-        ujian.setJenisUjian(form.jenis_ujian().strip());
-        ujian.setTanggal(form.tanggal());
-        ujian.setJamMulai(form.jam_mulai());
-        ujian.setJamSelesai(form.jam_selesai());
-        ujian.setRuangan(form.ruangan().strip());
-
-        jadwalUjianRepository.save(ujian);
-
-        redirect.addFlashAttribute("ujianSuccess", "Jadwal ujian berhasil ditambahkan.");
-        return "redirect:/admin/data-akademik?kategori=jadwal-ujian";
+        return halaman;
     }
 
-    private boolean blankOrLong(String value, int max) {
+    private boolean inputKosongAtauKepanjangan(String value, int max) {
         return value == null || value.isBlank() || value.strip().length() > max;
     }
 
-    private Integer isiPilihanSemester(HttpSession session, Model model) {
-        List<Semester> semesters = semesterRepository.findAllByOrderByIdSemesterDesc();
-        Object stored = session.getAttribute("idSemester");
-        Integer requested = stored instanceof Integer value ? value : null;
-        Integer idSemester = semesters.stream()
-                .filter(s -> s.getIdSemester().equals(requested))
-                .findFirst()
-                .or(() -> semesters.stream().filter(s -> Boolean.TRUE.equals(s.getStatusAktif())).findFirst())
-                .or(() -> semesters.stream().findFirst()).map(Semester::getIdSemester).orElse(null);
+    private Integer isiPilihanSemester(HttpSession session, Model model) {//menyiapkan dropdown semester dan menentukan semester yang digunakan
+        List<Semester> daftarSemester = semesterRepository.findAllByOrderByIdSemesterDesc(); // semester terbesar terus kebawah
+        Integer semesterSebelumnya = null;
+        Object semesterSession = session.getAttribute("idSemester"); //mengecek session sebelumnya 
+
+        if (semesterSession instanceof Integer) {
+            semesterSebelumnya = (Integer) semesterSession;
+        }
+
+        Integer idSemester = null;
+
+        // Cari semester yang sebelumnya dipilih pengguna.
+        for (Semester semester : daftarSemester) {
+            Boolean aktif=semester.getStatusAktif();
+            if (aktif!=null && aktif) {
+                idSemester = semester.getIdSemester();
+                break;
+            }
+        }
+
+        // Jika pilihan sebelumnya tidak ditemukan, cari semester aktif.
+        if (idSemester == null) {
+            for (Semester semester : daftarSemester) {
+                if (Boolean.TRUE.equals(semester.getStatusAktif())) {
+                    idSemester = semester.getIdSemester();
+                    break;
+                }
+            }
+        }
+
+        // Jika tidak ada semester aktif, ambil semester pertama.
+        if (idSemester == null && !daftarSemester.isEmpty()) {
+            idSemester = daftarSemester.get(0).getIdSemester();
+        }
+
         if (idSemester != null) {
             session.setAttribute("idSemester", idSemester);
         } else {
             session.removeAttribute("idSemester");
         }
-        model.addAttribute("semesters", semesters);
+
+        model.addAttribute("semesters", daftarSemester);
         model.addAttribute("idSemester", idSemester);
 
         return idSemester;
     }
 
     private Integer isiDataAkademik(HttpSession session, Model model, String kategori) {
-        Integer selected = isiPilihanSemester(session, model);
-        List<Kelas> kelas = selected == null ? List.of() : kelasRepository.findBySemester_IdSemester(selected);
-        List<Integer> kelasIds = kelas.stream().map(Kelas::getIdKelas).toList();
-        model.addAttribute("kategori",
-                List.of("akun", "mata-kuliah", "jadwal", "jadwal-ujian").contains(kategori) ? kategori : "akun");
+        Integer idSemester = isiPilihanSemester(session, model);
+
+        List<Kelas> daftarKelas = new ArrayList<>();
+        if (idSemester != null) {
+            daftarKelas = kelasRepository.findBySemester_IdSemester(idSemester);
+        }
+        List<Integer> kelasIds = new ArrayList<>(); // id kelas untuk mencari jadwal
+        for (Kelas kelas : daftarKelas) {
+            kelasIds.add(kelas.getIdKelas());
+        }
+        String kategoridipilih = "akun";
+        if ("akun".equals(kategori) || "mata-kuliah".equals(kategori)
+                || "jadwal".equals(kategori)
+                || "jadwal-ujian".equals(kategori)) {
+            kategoridipilih = kategori;
+        }
+        List<JadwalKuliah> daftarJadwal = new ArrayList<>();
+        List<JadwalUjian> daftarUjian = new ArrayList<>();
+        if (!kelasIds.isEmpty()) {
+            daftarJadwal = jadwalKuliahRepository.findByKelas_IdKelasIn(kelasIds);
+
+            daftarUjian = jadwalUjianRepository.findByKelas_IdKelasIn(kelasIds);
+        }
+
+        // Kirim data yang akan ditampilkan ke HTML karena memakai satu function maka langsung semua.
+        model.addAttribute("kategori", kategoridipilih);
         model.addAttribute("akunList", usersRepository.findAll());
         model.addAttribute("mataKuliahList", mataKuliahRepository.findAll());
-        model.addAttribute("kelasList", kelas);
+        model.addAttribute("kelasList", daftarKelas);
         model.addAttribute("roles", AkademicDataService.ROLES);
         model.addAttribute("hariList", AkademicDataService.DAYS);
-        if (!model.containsAttribute("akunForm"))
-            model.addAttribute("akunForm", new AkunForm(null, null, null));
-        if (!model.containsAttribute("matkulForm"))
-            model.addAttribute("matkulForm", new MatkulForm(null, null, null, null, null));
-        if (!model.containsAttribute("kuliahForm"))
-            model.addAttribute("kuliahForm", new KuliahForm(null, null, null, null, null, null));
-        if (!model.containsAttribute("ujianForm"))
-            model.addAttribute("ujianForm", new JadwalUjianForm(null, null, null, null, null, null, null));
-        model.addAttribute("jadwalList",
-                kelasIds.isEmpty() ? List.of() : jadwalKuliahRepository.findByKelas_IdKelasIn(kelasIds));
-        model.addAttribute("ujianList",
-                kelasIds.isEmpty() ? List.of() : jadwalUjianRepository.findByKelas_IdKelasIn(kelasIds));
-        return selected;
+        model.addAttribute("jadwalList", daftarJadwal);
+        model.addAttribute("ujianList", daftarUjian);
+
+        // Siapkan form kosong jika pertama kali dibuka.
+        if (!model.containsAttribute("akunForm")) {
+            AkunForm akunForm = new AkunForm(null, null, null);
+            model.addAttribute("akunForm", akunForm);
+        }
+
+        if (!model.containsAttribute("matkulForm")) {
+            MatkulForm matkulForm = new MatkulForm(null, null, null, null, null);
+
+            model.addAttribute("matkulForm", matkulForm);
+        }
+
+        if (!model.containsAttribute("kuliahForm")) {
+            KuliahForm kuliahForm = new KuliahForm(null, null, null, null, null, null);
+
+            model.addAttribute("kuliahForm", kuliahForm);
+        }
+
+        if (!model.containsAttribute("ujianForm")) {
+            JadwalUjianForm ujianForm = new JadwalUjianForm(
+                    null, null, null, null, null, null, null);
+
+            model.addAttribute("ujianForm", ujianForm);
+        }
+
+        return idSemester;
     }
 
     private String adminOnly(HttpSession session, String view) {

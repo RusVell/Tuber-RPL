@@ -197,12 +197,12 @@ CREATE TABLE jadwal_presentasi_mahasiswa (
 );
 
 CREATE TABLE jadwal_mengawasujian_guru(
-    id_pengawas INT IDENTITY(1,1) PRIMARY KEY, //memastikan id terssebut unik dan tidak kosong
-    nidn VARCHAR(20) NOT NULL
+    id_pengawas INT IDENTITY(1,1) PRIMARY KEY, 
+    nidn VARCHAR(20) NOT NULL,
     tanggal DATE NOT NULL,
     jam_mulai TIME NOT NULL,
     jam_selesai TIME NOT NULL,
-    CONSTRAINT fk_pengawas dosen FOREIGN KEY (nidn) REFERENCES dosen(nidn),
+    CONSTRAINT fk_pengawas_dosen FOREIGN KEY (nidn) REFERENCES dosen(nidn),
     CONSTRAINT ck_pengawas_jam CHECK (jam_selesai >jam_mulai)
 );
 GO

@@ -1,6 +1,5 @@
 package com.example.schedy.controller;
 
-import java.io.UncheckedIOException;
 import java.time.DateTimeException;
 import java.util.Locale;
 import java.util.Set;
@@ -9,9 +8,6 @@ import com.example.schedy.entity.Users;
 import com.example.schedy.repository.SemesterRepository;
 import com.example.schedy.service.DataCSVService;
 import jakarta.servlet.http.HttpSession;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,9 +19,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 public class ImportCSVController {
-    private static final Logger log = LoggerFactory.getLogger(ImportCSVController.class);
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
-    private static final Set<String> TYPES = Set.of("mahasiswa", "mata-kuliah", "jadwal-kuliah", "jadwal-ujian","jadwal-mengawas");
+    private static final Set<String> TYPES = Set.of(
+            "mahasiswa", "mata-kuliah", "jadwal-kuliah", "jadwal-ujian", "jadwal-mengawas");
 
     private final DataCSVService csvService;
     private final SemesterRepository semesters;
@@ -43,28 +39,36 @@ public class ImportCSVController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) MultipartFile file,
             @RequestParam(required = false) Integer idSemester) {
+        // Pastikan pengguna sudah login sebagai admin.
         if (!(session.getAttribute("loggedUser") instanceof Users user)) {
             return failure(HttpStatus.UNAUTHORIZED, "Sesi berakhir. Silakan login kembali.");
         }
         if (!"ADMIN".equals(user.getRole())) {
             return failure(HttpStatus.FORBIDDEN, "Hanya admin yang dapat mengimpor CSV.");
         }
+        // Periksa jenis data dan file yang diunggah.
         if (type == null || !TYPES.contains(type)) {
             return failure(HttpStatus.BAD_REQUEST, "Jenis data CSV tidak valid.");
         }
-        if (file == null || file.isEmpty() || file.getOriginalFilename() == null
-                || !file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".csv")) {
+        if (file == null || file.isEmpty()) {
             return failure(HttpStatus.BAD_REQUEST, "Pilih file CSV berisi data.");
+        }
+
+        String namaFile = file.getOriginalFilename();
+        if (namaFile == null || !namaFile.toLowerCase(Locale.ROOT).endsWith(".csv")) {
+            return failure(HttpStatus.BAD_REQUEST, "File harus berformat CSV.");
         }
         if (file.getSize() > MAX_FILE_SIZE) {
             return fileTooLarge();
         }
-        // Gunakan semester yang tampil saat halaman dibuka, termasuk jika sesi berubah di tab lain.
-        if (!"mahasiswa".equals(type) && !"jadwal-mengawas".equals(type) &&(idSemester == null || !semesters.existsById(idSemester))) {
+        // Mata kuliah, jadwal kuliah, dan jadwal ujian membutuhkan semester.
+        boolean perluSemester = !"mahasiswa".equals(type) && !"jadwal-mengawas".equals(type);
+        if (perluSemester && (idSemester == null || !semesters.existsById(idSemester))) {
             return failure(HttpStatus.BAD_REQUEST, "Pilih semester yang valid terlebih dahulu.");
         }
 
         try {
+            // Panggil service sesuai jenis data CSV.
             switch (type) {
                 case "mahasiswa" -> csvService.importAkun(file);
                 case "mata-kuliah" -> csvService.importmatkul(file, idSemester);
@@ -79,18 +83,9 @@ public class ImportCSVController {
                     "Format tanggal atau jam tidak valid. Gunakan tanggal YYYY-MM-DD dan jam HH:mm.");
         } catch (IllegalArgumentException e) {
             return failure(HttpStatus.BAD_REQUEST, "Impor CSV gagal: " + e.getMessage());
-        } catch (UncheckedIOException e) {
-            return failure(HttpStatus.BAD_REQUEST, "CSV tidak dapat dibaca. Periksa format dan isi file.");
-        } catch (DataAccessException e) {
-            log.error("Gagal menyimpan impor CSV jenis {}", type, e);
-            return failure(HttpStatus.CONFLICT,
-                    "Data CSV tidak dapat disimpan. Periksa duplikasi, panjang kolom, dan referensi data.");
-        } catch (MaxUploadSizeExceededException e) {
-            return fileTooLarge();
         } catch (RuntimeException e) {
-            log.error("Gagal memproses impor CSV jenis {}", type, e);
             return failure(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Impor CSV gagal diproses. Periksa file atau coba kembali.");
+                    "Impor CSV gagal. Periksa isi file dan data yang sudah tersimpan.");
         }
     }
 

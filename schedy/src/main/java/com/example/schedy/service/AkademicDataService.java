@@ -5,6 +5,7 @@ import com.example.schedy.repository.*;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -18,6 +19,7 @@ public class AkademicDataService {
     public static final List<String> ROLES = List.of("MAHASISWA", "DOSEN", "ADMIN");
     public static final List<String> DAYS = List.of("SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU", "MINGGU");
 
+    //Data Transfer Object agar mudah dikirim dari controller ke service , penyederhaan dari constructor
     public record AkunForm(String nama, String nomor_induk, String role) {
     }
 
@@ -25,8 +27,8 @@ public class AkademicDataService {
     }
 
     public record KuliahForm(String kode_matkul, String nama_kelas, String hari,
-            @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime jam_mulai,
-            @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime jam_selesai, String ruangan) {
+            LocalTime jam_mulai,
+            LocalTime jam_selesai, String ruangan) {
     }
 
     public record UjianForm(
@@ -87,9 +89,19 @@ public class AkademicDataService {
         Dosen pengawas = dosen.findById(nidn).orElseThrow(
                 () -> new IllegalArgumentException("NIP/NIDN dosen " + nidn + " belum terdaftar."));
 
-        boolean bentrok = pengawasRepository.findByDosen_NidnAndTanggal(nidn, form.tanggal()).stream()
-                .anyMatch(j -> form.jam_mulai().isBefore(j.getJamSelesai())
-                        && form.jam_selesai().isAfter(j.getJamMulai()));
+        List<JadwalMengawasUjianGuru> listmengawas=new ArrayList<>();
+        listmengawas=pengawasRepository.findByDosen_NidnAndTanggal(nidn, form.tanggal());
+        boolean bentrok=false;
+        
+        for (JadwalMengawasUjianGuru jadwalLama: listmengawas){
+            boolean mulaiSebelumSelesai=form.jam_mulai().isBefore(jadwalLama.getJamSelesai());
+            boolean Selesaisetelahmulai=form.jam_selesai().isAfter(jadwalLama.getJamMulai());
+            if(mulaiSebelumSelesai && Selesaisetelahmulai){
+                bentrok=true;
+                break;
+            }
+        }
+      
         if (bentrok) {
             throw new IllegalArgumentException("Jadwal mengawas dosen " + nidn
                     + " sudah ada atau bertabrakan pada tanggal " + form.tanggal() + ".");
@@ -121,6 +133,12 @@ public class AkademicDataService {
 
     @Transactional
     public AccountCredentials tambahAkun(AkunForm form) {
+        if (form == null || inputKosongAtauKepanjangan(form.nama(), 100)
+                || inputKosongAtauKepanjangan(form.nomor_induk(), 20)
+                || form.role() == null || !ROLES.contains(form.role())) {
+            throw new IllegalArgumentException("Data akun belum lengkap atau tidak valid.");
+        }
+
         String number = form.nomor_induk().strip();
         if (users.existsByUsername(number) || mahasiswa.existsById(number) || dosen.existsById(number))
             throw new IllegalArgumentException("NPM/NIDN sudah digunakan oleh akun lain.");
@@ -156,6 +174,16 @@ public class AkademicDataService {
 
     @Transactional
     public void tambahMatkul(MatkulForm form, Integer semesterId) {
+        if (form == null || inputKosongAtauKepanjangan(form.kode_matkul(), 20)
+                || inputKosongAtauKepanjangan(form.nama_matkul(), 100)
+                || inputKosongAtauKepanjangan(form.nama_kelas(), 20)
+                || inputKosongAtauKepanjangan(form.nip_dosen(), 20)) {
+            throw new IllegalArgumentException("Data mata kuliah belum lengkap atau tidak valid.");
+        }
+        if (form.sks() == null || form.sks() < 1 || form.sks() > 24) {
+            throw new IllegalArgumentException("SKS harus berupa angka 1 sampai 24.");
+        }
+
         Semester semester = semesterId == null ? null : semesters.findById(semesterId).orElse(null);
         if (semester == null)
             throw new IllegalArgumentException("Pilih semester terlebih dahulu.");
@@ -190,26 +218,63 @@ public class AkademicDataService {
     }
 
     public List<Kelas> cariKelas(String code, String name, Integer semesterId) {
-        if (semesterId == null)
-            return List.of();
-        return classes.findBySemester_IdSemester(semesterId).stream().filter(k -> k.getMataKuliah() != null
-                && code.equalsIgnoreCase(k.getMataKuliah().getKodeMatkul()) && name.equalsIgnoreCase(k.getNamaKelas()))
-                .toList();
+      List<Kelas> hasilpencarian=new ArrayList<>();
+      if(semesterId==null){
+        return  hasilpencarian;
+      }
+      List<Kelas>daftarkelas=classes.findBySemester_IdSemester(semesterId);
+      for(Kelas kelas: daftarkelas){
+        if(kelas.getMataKuliah()==null){
+            continue;
+        }
+        String kode=kelas.getMataKuliah().getKodeMatkul();
+        String nama=kelas.getNamaKelas();
+           boolean kodeSesuai = code.equalsIgnoreCase(kode);
+        boolean kelasSesuai = name.equalsIgnoreCase(nama);
+
+        if (kodeSesuai && kelasSesuai) {
+            hasilpencarian.add(kelas);
+        }
+      }
+      return  hasilpencarian;
     }
 
     @Transactional
     public void tambahKuliah(KuliahForm form, Integer semesterId) {
+        if (form == null || inputKosongAtauKepanjangan(form.kode_matkul(), 20)
+                || inputKosongAtauKepanjangan(form.nama_kelas(), 20)
+                || inputKosongAtauKepanjangan(form.ruangan(), 100)
+                || form.hari() == null || !DAYS.contains(form.hari())
+                || form.jam_mulai() == null || form.jam_selesai() == null) {
+            throw new IllegalArgumentException("Data jadwal kuliah belum lengkap atau tidak valid.");
+        }
+        if (!form.jam_selesai().isAfter(form.jam_mulai())) {
+            throw new IllegalArgumentException("Jam selesai harus setelah jam mulai.");
+        }
+
         List<Kelas> matches = cariKelas(form.kode_matkul().strip(), form.nama_kelas().strip(), semesterId);
         if (matches.size() != 1)
             throw new IllegalArgumentException(
                     "Kode mata kuliah dan nama kelas harus cocok dengan satu kelas pada semester yang dipilih.");
         Kelas kelas = matches.getFirst();
-        boolean overlap = schedules.findByKelas_IdKelas(kelas.getIdKelas()).stream()
-                .anyMatch(j -> form.hari().equals(j.getHari()) && j.getJamMulai() != null && j.getJamSelesai() != null
-                        && form.jam_mulai().isBefore(j.getJamSelesai()) && form.jam_selesai().isAfter(j.getJamMulai()));
-        if (overlap)
-            throw new IllegalArgumentException(
-                    "Jadwal kelas ini sudah ada atau bertabrakan pada hari dan jam tersebut.");
+        List<JadwalKuliah> daftarjadwal=schedules.findByKelas_IdKelas(kelas.getIdKelas());
+        boolean bentrok=false;
+        for(JadwalKuliah jadwal: daftarjadwal){
+            if(jadwal.getJamMulai()==null||jadwal.getJamSelesai()==null){
+                continue;
+            }
+            boolean hariSama=form.hari().equals(jadwal.getHari());
+            boolean mulaiSebelumsSelesai=form.jam_mulai().isBefore(jadwal.getJamSelesai());
+            boolean selesaiSetelahMulai=form.jam_selesai().isAfter(jadwal.getJamMulai());
+            if(hariSama &&mulaiSebelumsSelesai && selesaiSetelahMulai){
+                bentrok=true;
+                break;
+            }
+        }
+
+        if(bentrok){
+            throw new IllegalArgumentException("Jadwal kelas ini sudah ada atau bertabrakan "+ "pada hari dan jam tersebut");
+        }
         JadwalKuliah jadwal = new JadwalKuliah();
         jadwal.setKelas(kelas);
         jadwal.setHari(form.hari());
@@ -221,29 +286,36 @@ public class AkademicDataService {
 
     @Transactional
     public void tambahJadwalUjian(UjianForm form, Integer semesterId) {
-
-        if (form.kode_matkul() == null || form.nama_kelas() == null
+        // 1. Periksa apakah semua data sudah diisi.
+        if (form == null || form.kode_matkul() == null || form.nama_kelas() == null
                 || form.jenis_ujian() == null || form.ruangan() == null
                 || form.tanggal() == null || form.jam_mulai() == null
                 || form.jam_selesai() == null) {
             throw new IllegalArgumentException("Data ujian belum lengkap.");
         }
 
-        if (form.kode_matkul().isBlank() || form.nama_kelas().isBlank()
-                || form.jenis_ujian().isBlank() || form.ruangan().isBlank()
-                || form.jenis_ujian().strip().length() > 50
-                || form.ruangan().strip().length() > 100) {
-            throw new IllegalArgumentException("Data ujian tidak valid.");
+        String kodeMatkul = form.kode_matkul().strip();
+        String namaKelas = form.nama_kelas().strip();
+        String jenisUjian = form.jenis_ujian().strip();
+        String ruangan = form.ruangan().strip();
+
+        if (kodeMatkul.isEmpty() || namaKelas.isEmpty()
+                || jenisUjian.isEmpty() || ruangan.isEmpty()) {
+            throw new IllegalArgumentException("Data ujian tidak boleh kosong.");
         }
 
+        if (kodeMatkul.length() > 20 || namaKelas.length() > 20
+                || jenisUjian.length() > 50 || ruangan.length() > 100) {
+            throw new IllegalArgumentException("Data ujian terlalu panjang. Periksa kode, kelas, jenis ujian, dan ruangan.");
+        }
+
+        // 2. Jam selesai harus lebih besar dari jam mulai.
         if (!form.jam_selesai().isAfter(form.jam_mulai())) {
             throw new IllegalArgumentException("Jam selesai harus setelah jam mulai.");
         }
 
-        List<Kelas> daftarKelas = cariKelas(
-                form.kode_matkul().strip(),
-                form.nama_kelas().strip(),
-                semesterId);
+        // 3. Cari kelas pada semester yang dipilih.
+        List<Kelas> daftarKelas = cariKelas(kodeMatkul, namaKelas, semesterId);
 
         if (daftarKelas.size() != 1) {
             throw new IllegalArgumentException("Kelas tidak ditemukan pada semester ini.");
@@ -251,25 +323,36 @@ public class AkademicDataService {
 
         Kelas kelas = daftarKelas.get(0);
 
-        for (JadwalUjian lama : ujianRepository.findByKelas_IdKelas(kelas.getIdKelas())) {
-            if (form.tanggal().equals(lama.getTanggal())
-                    && lama.getJamMulai() != null
-                    && lama.getJamSelesai() != null
-                    && form.jam_mulai().isBefore(lama.getJamSelesai())
-                    && form.jam_selesai().isAfter(lama.getJamMulai())) {
+        // 4. Periksa apakah jadwal bertabrakan dengan ujian lain di kelas ini.
+        List<JadwalUjian> daftarUjian = ujianRepository.findByKelas_IdKelas(kelas.getIdKelas());
+        for (JadwalUjian lama : daftarUjian) {
+            if (lama.getJamMulai() == null || lama.getJamSelesai() == null) {
+                continue;
+            }
+
+            boolean tanggalSama = form.tanggal().equals(lama.getTanggal());
+            boolean mulaiSebelumSelesai = form.jam_mulai().isBefore(lama.getJamSelesai());
+            boolean selesaiSetelahMulai = form.jam_selesai().isAfter(lama.getJamMulai());
+
+            if (tanggalSama && mulaiSebelumSelesai && selesaiSetelahMulai) {
                 throw new IllegalArgumentException("Jadwal ujian bertabrakan.");
             }
         }
 
+        // 5. Simpan jadwal setelah semua pemeriksaan berhasil.
         JadwalUjian ujian = new JadwalUjian();
         ujian.setKelas(kelas);
-        ujian.setJenisUjian(form.jenis_ujian().strip());
+        ujian.setJenisUjian(jenisUjian);
         ujian.setTanggal(form.tanggal());
         ujian.setJamMulai(form.jam_mulai());
         ujian.setJamSelesai(form.jam_selesai());
-        ujian.setRuangan(form.ruangan().strip());
+        ujian.setRuangan(ruangan);
 
         ujianRepository.save(ujian);
+    }
+
+    private boolean inputKosongAtauKepanjangan(String teks, int maksimal) {
+        return teks == null || teks.isBlank() || teks.strip().length() > maksimal;
     }
 
 }
