@@ -39,7 +39,7 @@ import com.example.schedy.service.AkademicDataService;
 
 @ExtendWith(MockitoExtension.class)
 public class AdminControllerTest{
-
+    //objek tiruan
     @Mock 
     private SemesterRepository semesterRepository;
     @Mock private KelasRepository kelasRepository;
@@ -52,7 +52,6 @@ public class AdminControllerTest{
     @Mock private JadwalPresentasiMahasiswaRepository presentasiRepository;
     @InjectMocks 
     private AuthController authController;
-
     @InjectMocks 
     private   AdminController adminController;
 
@@ -70,13 +69,7 @@ public class AdminControllerTest{
         session.setAttribute("loggedUser", admin);
     }
 
-    //menyiapkan semester yang tampil di halaman admin
-    private  void siapkansemester(){
-        Semester semester=new Semester();
-        semester.setIdSemester(1);
-        semester.setStatusAktif(true);
-        when(semesterRepository.findAllByOrderByIdSemesterDesc()).thenReturn(List.of(semester));
-    }
+    
 
     @Test 
     void loginadminberhasil(){
@@ -143,7 +136,7 @@ public class AdminControllerTest{
         long belumDijadwalkan =
                 (long) model.getAttribute("jumlahunscheduled");
 
-        assertEquals("Dashboard_Admin", hasil); //pengecekan session apakah sudah sesuai
+        assertEquals("Dashboard_Admin", hasil); //pengecekan nama halaman apakah sudah sesuai
         assertEquals(2, model.getAttribute("TotalKelompok"));
         assertEquals(1, sudahDijadwalkan);//cek apakah benar scheduledmnya
         assertEquals(1, belumDijadwalkan);//cek apakah salah unschedulednya
@@ -151,7 +144,34 @@ public class AdminControllerTest{
     
     }
 
-    @Test  void menambahkansemesterbaru(){
+    @Test
+    void menggantiSemesterMembukaDashboardDenganSemesterPilihan() {
+        Semester semesterAktif = new Semester();
+        semesterAktif.setIdSemester(1);
+        semesterAktif.setStatusAktif(true);
+
+        Semester semesterPilihan = new Semester();
+        semesterPilihan.setIdSemester(2);
+        semesterPilihan.setStatusAktif(false);
+
+        session.setAttribute("idSemester", 1);
+        when(semesterRepository.existsById(2)).thenReturn(true);
+        when(semesterRepository.findAllByOrderByIdSemesterDesc())
+                .thenReturn(List.of(semesterAktif, semesterPilihan));
+
+        SemesterController semesterController = new SemesterController(semesterRepository);
+        String tujuan = semesterController.pilihSemester(2, session);
+        assertEquals("redirect:/admin", tujuan);
+
+        String halaman = adminController.dashboard(session, model);
+        assertEquals("Dashboard_Admin", halaman);
+        assertEquals(2, session.getAttribute("idSemester"));
+        assertEquals(2, model.getAttribute("idSemester"));
+        verify(kelasRepository).findBySemester_IdSemester(2);
+    }
+
+    @Test  
+    void menambahkansemesterbaru(){
         Semester semester=new Semester();
         semester.setIdSemester(1);
 
