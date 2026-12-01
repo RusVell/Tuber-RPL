@@ -258,7 +258,7 @@ public class DosenController {
         if (user == null || !user.getRole().equals("DOSEN"))
             return "redirect:/login";
 
-        if (namaKelompok.length() < 3 || namaKelompok.length() > 10) {
+        if (namaKelompok.length() < 3 || namaKelompok.length() > 25) {
             redirectAttributes.addFlashAttribute("error", "Nama kelompok harus terdiri dari 3 sampai 10 karakter.");
             return "redirect:/dosen/dashboard";
         }
