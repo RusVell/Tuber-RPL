@@ -129,8 +129,8 @@
                                         </select>
 
                                         <th:block th:unless="${slotpresentasi.terdaftar == 'Terdaftar'}">
-                                            <select class="input-Kelompok" name="idKelompokSelect" required>
-                                                <option value="" disabled selected>Pilih Kelompok</option>
+                                            <select class="input-Kelompok" name="idKelompokSelect" >
+                                                <option value=""  selected>Pilih Kelompok</option>
                                                 <option th:each="kelompok : ${daftarKelompokBelumTerdaftar}"
                                                     th:value="${kelompok.idKelompok}"
                                                     th:text="${kelompok.namaKelompok}">

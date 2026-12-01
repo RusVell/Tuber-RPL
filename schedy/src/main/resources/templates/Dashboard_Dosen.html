@@ -25,6 +25,9 @@
             <main class="content">
                 <h2>Pengelolaan Kelompok Tugas Besar</h2>
 
+                <p class="alert alert-error" th:if="${error}" th:text="${error}" role="alert"></p>
+                <p class="alert alert-success" th:if="${berhasil}" th:text="${berhasil}" role="status"></p>
+
                 <section id="kelola">
                     <h3>Buat Kelompok Untuk Tugas Besar</h3>
                     <form th:action="@{/dosen/dashboard/buatKelompok}" method="post" id="form">
@@ -41,7 +44,7 @@
                                 </div>
                                 <div class="wrapper-input">
                                     <label class="Text" for="minAnggota">Minimal Jumlah Anggota Kelompok</label>
-                                    <input type="number" min="1" max="2" class="input-dosen" id="minAnggota"
+                                    <input type="number" min="2" max="6" class="input-dosen" id="minAnggota"
                                         name="minAnggota" placeholder="Masukkan jumlah minimal anggota kelompok"
                                         required>
                                 </div>
@@ -55,7 +58,7 @@
                                 </div>
                                 <div class="wrapper-input">
                                     <label class="Text" for="maxAnggota">Maximal Jumlah Anggota Kelompok</label>
-                                    <input type="number" min="3" max="6" class="input-dosen" id="maxAnggota"
+                                    <input type="number" min="2" max="6" class="input-dosen" id="maxAnggota"
                                         name="maxAnggota" placeholder="Masukkan jumlah maximal anggota kelompok"
                                         required>
                                 </div>
@@ -116,8 +119,26 @@
     </div>
 
     <script>
+        const inputMinAnggota = document.getElementById('minAnggota');
+        const inputMaxAnggota = document.getElementById('maxAnggota');
+
+        function validasiBatasAnggota() {
+            const batasTerbalik = inputMinAnggota.value !== '' && inputMaxAnggota.value !== ''
+                && Number(inputMaxAnggota.value) < Number(inputMinAnggota.value);
+            inputMaxAnggota.setCustomValidity(batasTerbalik
+                ? 'Jumlah maksimum anggota tidak boleh kurang dari minimum.' : '');
+        }
+
+        inputMinAnggota.addEventListener('input', validasiBatasAnggota);
+        inputMaxAnggota.addEventListener('input', validasiBatasAnggota);
+        validasiBatasAnggota();
+
         document.getElementById('form').addEventListener('submit', function (e) {
-            alert('Kelompok Berhasil Ditambahkan');
+            validasiBatasAnggota();
+            if (!this.checkValidity()) {
+                e.preventDefault();
+                this.reportValidity();
+            }
         });
 
         const daftarAnggota = document.getElementById('list-anggota');

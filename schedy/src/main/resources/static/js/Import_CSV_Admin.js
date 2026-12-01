@@ -1,161 +1,160 @@
-(() => {
-    const types = {
-        mahasiswa: { label: 'Akun Mahasiswa dan Dosen', header: 'nama,NPM/NIDN,role' },
-        'mata-kuliah': { label: 'Mata Kuliah', header: 'kode_matkul,nama_matkul,sks,nama_kelas,nip_dosen' },
-        'jadwal-kuliah': { label: 'Jadwal Kuliah', header: 'kode_matkul,nama_kelas,hari,jam_mulai,jam_selesai,ruangan' },
-        'jadwal-ujian': { label: 'Jadwal Ujian', header: 'kode_matkul,nama_kelas,jenis_ujian,tanggal,jam_mulai,jam_selesai,ruangan' },
-        'jadwal-mengawas':{label:'Jadwal Mengawas Ujian Guru', header:"nip/nidn dosen, jam_mulai,jam_selesai"}
-    };
-    const tabs = [...document.querySelectorAll('.tab')];
-    const input = document.querySelector('#csv-file');
-    const zone = document.querySelector('#drop-zone');
-    const status = document.querySelector('#upload-status');
-    const submit = document.querySelector('#submit-upload');
-    const form = document.querySelector('#csv-upload-form');
-    let type;
-    let file;
-    let uploading = false;
+const kolomCsv = {
+    mahasiswa: 'nama,NPM/NIDN,role',
+    'mata-kuliah': 'kode_matkul,nama_matkul,sks,nama_kelas,nip_dosen',
+    'jadwal-kuliah': 'kode_matkul,nama_kelas,hari,jam_mulai,jam_selesai,ruangan',
+    'jadwal-ujian': 'kode_matkul,nama_kelas,jenis_ujian,tanggal,jam_mulai,jam_selesai,ruangan',
+    'jadwal-mengawas': 'nip_dosen,tanggal,jam_mulai,jam_selesai'
+};
 
-    function updateSubmit() {
-         const perluSemester = !['mahasiswa', 'jadwal-pengawas'].includes(type);
-        submit.disabled = uploading || !file || (perluSemester&& !form.elements.idSemester.value);
+const form = document.getElementById('csv-upload-form');
+const inputFile = document.getElementById('csv-file');
+const tombolJenis = document.querySelectorAll('.import-tabs .tab');
+const tombolSubmit = document.getElementById('submit-upload');
+const tombolHapus = document.getElementById('remove-file');
+const areaUpload = document.getElementById('upload-zone');
+const pesan = document.getElementById('upload-status');
+const semester = document.getElementById('semester-aktif');
+const linkTemplate = document.getElementById('download-template');
+const semesterNonaktif = semester.disabled;
+let jenis = 'mahasiswa';
+let sedangUpload = false;
+
+function tampilkanPesan(teks, error) {
+    pesan.textContent = teks;
+    pesan.classList.toggle('error', error);
+}
+
+function perluSemester() {
+    return jenis !== 'mahasiswa' && jenis !== 'jadwal-mengawas';
+}
+
+function perbaruiTombol() {
+    tombolSubmit.disabled = sedangUpload || inputFile.files.length === 0
+        || (perluSemester() && form.elements.idSemester.value === '');
+}
+
+// File tetap disimpan pada input HTML sehingga ikut terkirim lewat FormData.
+function tampilkanFile() {
+    const file = inputFile.files[0];
+    document.querySelector('.upload-empty').hidden = false;
+    document.querySelector('.upload-selected').hidden = true;
+    areaUpload.classList.remove('has-file');
+
+    if (file) {
+        document.querySelector('.upload-empty').hidden = true;
+        document.querySelector('.upload-selected').hidden = false;
+        document.getElementById('file-name').textContent = file.name;
+        document.getElementById('file-size').textContent = (file.size / 1024).toFixed(1) + ' KB';
+        areaUpload.classList.add('has-file');
+    }
+    perbaruiTombol();
+}
+
+function pilihJenis(tombol) {
+    jenis = tombol.dataset.type;
+    form.elements.type.value = jenis;
+    for (const item of tombolJenis) {
+        item.classList.toggle('active', item === tombol);
+        item.setAttribute('aria-pressed', item === tombol);
     }
 
-    function message(text, error = false) {
-        status.textContent = text;
-        status.classList.toggle('error', error);
+    inputFile.value = '';
+    tampilkanFile();
+    tampilkanPesan('', false);
+    document.getElementById('upload-title').textContent = 'Unggah CSV ' + tombol.textContent.trim();
+    document.getElementById('upload-help').textContent = 'Kolom CSV: ' + kolomCsv[jenis];
+    linkTemplate.href = linkTemplate.dataset.folder + jenis + '.csv';
+    linkTemplate.download = 'template-' + jenis + '.csv';
+}
+
+function aturUpload(aktif) {
+    sedangUpload = aktif;
+    for (const tombol of tombolJenis) {
+        tombol.disabled = aktif;
+    }
+    semester.disabled = aktif || semesterNonaktif;
+    tombolHapus.disabled = aktif;
+    form.setAttribute('aria-busy', aktif);
+    perbaruiTombol();
+}
+
+for (const tombol of tombolJenis) {
+    tombol.addEventListener('click', function () {
+        pilihJenis(tombol);
+    });
+}
+
+areaUpload.addEventListener('click', function () {
+    if (!sedangUpload) {
+        inputFile.click();
+    }
+});
+
+areaUpload.addEventListener('keydown', function (event) {
+    if (event.target === areaUpload && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        areaUpload.click();
+    }
+});
+
+inputFile.addEventListener('change', function () {
+    tampilkanPesan('', false);
+    const file = inputFile.files[0];
+    if (file && (!file.name.toLowerCase().endsWith('.csv')
+            || file.size === 0 || file.size > 10 * 1024 * 1024)) {
+        inputFile.value = '';
+        tampilkanPesan('Pilih file CSV berisi data dengan ukuran maksimum 10 MB.', true);
+    }
+    tampilkanFile();
+});
+
+tombolHapus.addEventListener('click', function (event) {
+    event.stopPropagation();
+    inputFile.value = '';
+    tampilkanFile();
+    tampilkanPesan('', false);
+});
+
+// Backend mengembalikan JSON berisi success dan message.
+form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (sedangUpload || inputFile.files.length === 0) {
+        return;
+    }
+    if (perluSemester() && form.elements.idSemester.value === '') {
+        tampilkanPesan('Pilih semester terlebih dahulu.', true);
+        return;
     }
 
-    function selectFile(next) {
-        if (uploading) return;
-        file = null;
-        input.value = '';
-        message('');
-        if (next && (!/\.csv$/i.test(next.name) || next.size === 0 || next.size > 10 * 1024 * 1024)) {
-            message('Pilih file CSV berisi data dengan ukuran maksimum 10 MB.', true);
+    const data = new FormData(form);
+    aturUpload(true);
+    tampilkanPesan('Sedang mengimpor CSV...', false);
+    try {
+        const response = await fetch(form.action, { method: 'POST', body: data });
+        if (response.status === 413) {
+            tampilkanPesan('Ukuran file CSV maksimum 10 MB.', true);
+            return;
+        }
+        const hasil = await response.json();
+        if (response.ok && hasil.success) {
+            inputFile.value = '';
+            tampilkanFile();
+            tampilkanPesan(hasil.message, false);
         } else {
-            file = next;
+            tampilkanPesan(hasil.message || 'Impor CSV gagal. Periksa isi file.', true);
         }
-        zone.classList.toggle('has-file', Boolean(file));
-        document.querySelector('.upload-empty').hidden = Boolean(file);
-        document.querySelector('.upload-selected').hidden = !file;
-        document.querySelector('#file-name').textContent = file ? file.name : '';
-        document.querySelector('#file-size').textContent = file ? `${(file.size / 1024).toFixed(1)} KB` : '';
-        updateSubmit();
+    } catch (error) {
+        tampilkanPesan('Hasil impor belum dapat dipastikan. Periksa Data Akademik sebelum mencoba lagi.', true);
+    } finally {
+        aturUpload(false);
     }
+});
 
-    function activate(tab) {
-        if (uploading) return;
-        type = tab.dataset.type;
-        form.elements.type.value = type;
-        const returnTo = document.querySelector('input[name="returnTo"]');
-        if (returnTo) {
-            const target = new URL(returnTo.value, window.location.href);
-            target.searchParams.set('type', type);
-            returnTo.value = target.pathname + target.search;
-        }
-        tabs.forEach(item => {
-            const active = item === tab;
-            item.classList.toggle('active', active);
-            item.setAttribute('aria-selected', String(active));
-            item.tabIndex = active ? 0 : -1;
-        });
-        selectFile(null);
-        document.querySelector('#upload-title').textContent = `Unggah CSV ${types[type].label}`;
-        document.querySelector('#upload-help').textContent = `Kolom ${types[type].label}: ${types[type].header.replaceAll(',', ', ')}.`;
+const jenisDariUrl = new URLSearchParams(window.location.search).get('type');
+let pilihanAwal = tombolJenis[0];
+for (const tombol of tombolJenis) {
+    if (tombol.dataset.type === jenisDariUrl) {
+        pilihanAwal = tombol;
     }
-
-    tabs.forEach((tab, index) => {
-        tab.addEventListener('click', () => activate(tab));
-        tab.addEventListener('keydown', event => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-            event.preventDefault();
-            const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
-                : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-            activate(tabs[next]);
-            tabs[next].focus();
-        });
-    });
-    zone.addEventListener('click', () => { if (!uploading) input.click(); });
-    zone.addEventListener('keydown', event => {
-        if (!uploading && event.target === zone && ['Enter', ' '].includes(event.key)) {
-            event.preventDefault();
-            input.click();
-        }
-    });
-    input.addEventListener('change', () => selectFile(input.files[0]));
-    document.querySelector('#remove-file').addEventListener('click', event => {
-        event.stopPropagation();
-        selectFile(null);
-    });
-    zone.addEventListener('dragover', event => {
-        event.preventDefault();
-        zone.classList.add('dragging');
-    });
-    zone.addEventListener('dragleave', () => zone.classList.remove('dragging'));
-    zone.addEventListener('drop', event => {
-        event.preventDefault();
-        zone.classList.remove('dragging');
-        if (uploading) return;
-        if (event.dataTransfer.files.length !== 1) {
-            selectFile(null);
-            message('Pilih satu file CSV untuk setiap impor.', true);
-            return;
-        }
-        selectFile(event.dataTransfer.files[0]);
-    });
-    document.querySelector('#download-template').addEventListener('click', () => {
-        const url = URL.createObjectURL(new Blob([types[type].header + '\r\n'], { type: 'text/csv;charset=utf-8' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `template-${type}.csv`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (uploading || !file) return;
-        if (!['mahasiswa', 'jadwal-pengawas'].includes(type) && !form.elements.idSemester.value) {
-            message('Pilih semester terlebih dahulu.', true);
-            return;
-        }
-        const data = new FormData(form);
-        // File disimpan terpisah agar unggahan melalui drag-and-drop ikut terkirim.
-        data.set('file', file);
-        uploading = true;
-        updateSubmit();
-        tabs.forEach(tab => { tab.disabled = true; });
-        document.querySelector('#semester-aktif').disabled = true;
-        document.querySelector('#remove-file').disabled = true;
-        form.setAttribute('aria-busy', 'true');
-        message('Sedang mengimpor CSV...');
-        try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                body: data,
-                headers: { Accept: 'application/json' }
-            });
-            const result = await response.json().catch(() => null);
-            if (!response.ok || !result?.success) {
-                message(result?.message || (response.status === 413
-                    ? 'Ukuran file CSV maksimum 10 MB.'
-                    : 'Impor CSV gagal. Periksa file dan coba kembali.'), true);
-                return;
-            }
-            uploading = false;
-            selectFile(null);
-            message(result.message);
-        } catch (error) {
-            message('Hasil impor belum dapat dipastikan karena koneksi terputus. Periksa Data Akademik sebelum mengulang impor.', true);
-        } finally {
-            uploading = false;
-            tabs.forEach(tab => { tab.disabled = false; });
-            document.querySelector('#semester-aktif').disabled = !form.elements.idSemester.value;
-            document.querySelector('#remove-file').disabled = false;
-            form.removeAttribute('aria-busy');
-            updateSubmit();
-        }
-    });
-    const requested = new URLSearchParams(window.location.search).get('type');
-    activate(tabs.find(tab => tab.dataset.type === requested) || tabs[0]);
-})();
+}
+pilihJenis(pilihanAwal);

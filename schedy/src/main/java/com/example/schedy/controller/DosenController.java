@@ -231,10 +231,12 @@ public class DosenController {
 
         List<String> daftarWaktu = new ArrayList<>();
 
-        for (int jam = 8; jam < 17; jam++) {
+        for (int jam = 8; jam <= 17; jam++) {
             daftarWaktu.add(String.format("%02d:00", jam));
-            daftarWaktu.add(String.format("%02d:30", jam));
+            if(jam<17){
+            daftarWaktu.add(String.format("%02d:30", jam));}
         }
+        
 
         model.addAttribute("daftarWaktu", daftarWaktu);
 
@@ -256,8 +258,21 @@ public class DosenController {
         if (user == null || !user.getRole().equals("DOSEN"))
             return "redirect:/login";
 
+<<<<<<< HEAD
         if ((namaKelompok.length() < 3 || namaKelompok.length() > 30) || (minAnggota < 1 || minAnggota > 2)
                 || (maxAnggota < 3 || maxAnggota > 6)) {
+=======
+        if (namaKelompok.length() < 3 || namaKelompok.length() > 10) {
+            redirectAttributes.addFlashAttribute("error", "Nama kelompok harus terdiri dari 3 sampai 10 karakter.");
+            return "redirect:/dosen/dashboard";
+        }
+
+        if (minAnggota == null || maxAnggota == null
+                || minAnggota < 2 || minAnggota > 6
+                || maxAnggota < 2 || maxAnggota > 6 || maxAnggota < minAnggota) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Batas anggota harus 2 sampai 6 orang, dan maksimum tidak boleh kurang dari minimum.");
+>>>>>>> origin/testing/merge-fitur-mahasiswa
             return "redirect:/dosen/dashboard";
         }
 
@@ -288,9 +303,9 @@ public class DosenController {
         List<Map<String, String>> daftarAnggota = new ArrayList<>();
 
         for (AnggotaKelompok anggota : anggotaKelompok) {
-            String npm = anggota.getNpm();
+            String npm = anggota.getPengambilan().getMahasiswa().getNpm();
             Integer idUser = mahasiswaRepository.findIdUserByNpm(npm);
-            String name = (usersRepository.findByIdUser(idUser).getNama());
+            String name = anggota.getPengambilan().getMahasiswa().getUser().getNama();
 
             Map<String, String> mahasiswa = new HashMap<>();
             mahasiswa.put("npm", npm);
@@ -430,15 +445,22 @@ public class DosenController {
         if (idKelompokSelect == null || idSlot == null) {
             return "redirect:/dosen/penetapanJadwal";
         }
-
+        if (idKelompokSelect.size() != idSlot.size()) {
+            return "redirect:/dosen/penetapanJadwal";
+        }
         // Untuk Mengecek apakah ada kelas yang dilih 2 kali ke slot presentasi
         HashSet<Integer> cekDuplikat = new HashSet<>();
 
         for (int i = 0; i < idKelompokSelect.size(); i++) {
-            int idKelompok = idKelompokSelect.get(i);
+            Integer idKelompok = idKelompokSelect.get(i);
+            if (idKelompok == null) {
+                continue;
+            }
             if (!cekDuplikat.add(idKelompok)) {
                 Optional<KelompokMahasiswa> kelompok = kelompokMahasiswaRepository.findById(idKelompok);
                 String namaKelompok = kelompok.get().getNamaKelompok();
+                redirectAttributes.addFlashAttribute("error",
+                        "Kelompok " + namaKelompok + " Didaftarkan lebih dari 1 slot presentasi");
                 return "redirect:/dosen/penetapanJadwal";
             }
         }
@@ -446,6 +468,11 @@ public class DosenController {
         Integer idKelas = null;
 
         for (int i = 0; i < idKelompokSelect.size(); i++) {
+            Integer idKelompok = idKelompokSelect.get(i);
+
+            if (idKelompok == null) {
+                continue;
+            }
             Optional<KelompokMahasiswa> kelompokOpt = kelompokMahasiswaRepository.findById(idKelompokSelect.get(i));
             KelompokMahasiswa kelompok = kelompokOpt.get();
 
