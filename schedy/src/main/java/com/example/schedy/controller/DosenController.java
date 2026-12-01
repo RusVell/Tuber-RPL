@@ -258,10 +258,6 @@ public class DosenController {
         if (user == null || !user.getRole().equals("DOSEN"))
             return "redirect:/login";
 
-<<<<<<< HEAD
-        if ((namaKelompok.length() < 3 || namaKelompok.length() > 30) || (minAnggota < 1 || minAnggota > 2)
-                || (maxAnggota < 3 || maxAnggota > 6)) {
-=======
         if (namaKelompok.length() < 3 || namaKelompok.length() > 10) {
             redirectAttributes.addFlashAttribute("error", "Nama kelompok harus terdiri dari 3 sampai 10 karakter.");
             return "redirect:/dosen/dashboard";
@@ -272,7 +268,6 @@ public class DosenController {
                 || maxAnggota < 2 || maxAnggota > 6 || maxAnggota < minAnggota) {
             redirectAttributes.addFlashAttribute("error",
                     "Batas anggota harus 2 sampai 6 orang, dan maksimum tidak boleh kurang dari minimum.");
->>>>>>> origin/testing/merge-fitur-mahasiswa
             return "redirect:/dosen/dashboard";
         }
 
