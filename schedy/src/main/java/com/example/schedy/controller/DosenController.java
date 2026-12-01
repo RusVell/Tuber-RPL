@@ -256,7 +256,7 @@ public class DosenController {
         if (user == null || !user.getRole().equals("DOSEN"))
             return "redirect:/login";
 
-        if ((namaKelompok.length() < 3 || namaKelompok.length() > 10) || (minAnggota < 1 || minAnggota > 2)
+        if ((namaKelompok.length() < 3 || namaKelompok.length() > 30) || (minAnggota < 1 || minAnggota > 2)
                 || (maxAnggota < 3 || maxAnggota > 6)) {
             return "redirect:/dosen/dashboard";
         }
@@ -420,7 +420,8 @@ public class DosenController {
             @RequestParam(required = false) List<Integer> idKelompokSelect,
             @RequestParam(required = false) List<Integer> idSlot,
             HttpSession session,
-            RedirectAttributes redirectAttributes) {
+            RedirectAttributes redirectAttributes
+            ) {
         Users user = (Users) session.getAttribute("loggedUser");
         if (user == null || !user.getRole().equals("DOSEN")) {
             return "redirect:/login";
@@ -438,8 +439,6 @@ public class DosenController {
             if (!cekDuplikat.add(idKelompok)) {
                 Optional<KelompokMahasiswa> kelompok = kelompokMahasiswaRepository.findById(idKelompok);
                 String namaKelompok = kelompok.get().getNamaKelompok();
-                redirectAttributes.addFlashAttribute("error",
-                "Kelompok " + namaKelompok + " Didaftarkan lebih dari 1 slot presentasi");
                 return "redirect:/dosen/penetapanJadwal";
             }
         }
