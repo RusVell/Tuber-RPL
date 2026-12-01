@@ -399,8 +399,7 @@ public class AdminController {
 
         // Cari semester yang sebelumnya dipilih pengguna.
         for (Semester semester : daftarSemester) {
-            Boolean aktif=semester.getStatusAktif();
-            if (aktif!=null && aktif) {
+            if (semester.getIdSemester().equals(semesterSebelumnya)) {
                 idSemester = semester.getIdSemester();
                 break;
             }

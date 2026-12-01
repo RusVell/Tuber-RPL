@@ -30,7 +30,6 @@
         <header class="topbar">
             <div class="topbar-actions">
                 <form id="pilih-semester-form" th:action="@{/semester/pilih}" method="post" hidden>
-                    <input type="hidden" name="returnTo" th:value="@{/admin/import-csv(type=${param.type})}">
                 </form>
                 <label class="semester-select" for="semester-aktif"><select id="semester-aktif"
                         name="idSemester" form="pilih-semester-form" onchange="this.form.submit()"

@@ -30,7 +30,6 @@
         <header class="topbar">
             <div class="topbar-actions">
                 <form class="semester-form" th:action="@{/semester/pilih}" method="post">
-                    <input type="hidden" name="returnTo" th:value="@{/admin/semester}">
                     <label class="semester-select" for="semester-aktif">
                         <select id="semester-aktif" name="idSemester" aria-label="Pilih semester aktif"
                             onchange="this.form.submit()" th:disabled="${#lists.isEmpty(semesters)}">

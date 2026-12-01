@@ -65,10 +65,6 @@ function pilihJenis(tombol) {
     document.getElementById('upload-help').textContent = 'Kolom CSV: ' + kolomCsv[jenis];
     linkTemplate.href = linkTemplate.dataset.folder + jenis + '.csv';
     linkTemplate.download = 'template-' + jenis + '.csv';
-
-    // Pertahankan pilihan jenis CSV ketika semester diganti.
-    const returnTo = document.querySelector('input[name="returnTo"]');
-    returnTo.value = returnTo.value.split('?')[0] + '?type=' + jenis;
 }
 
 function aturUpload(aktif) {

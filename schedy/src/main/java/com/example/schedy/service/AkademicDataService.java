@@ -86,8 +86,10 @@ public class AkademicDataService {
         }
 
         String nidn = form.nip_dosen().strip();
-        Dosen pengawas = dosen.findById(nidn).orElseThrow(
-                () -> new IllegalArgumentException("NIP/NIDN dosen " + nidn + " belum terdaftar."));
+        Dosen pengawas = dosen.findById(nidn).orElse(null);
+        if (pengawas == null) {
+            throw new IllegalArgumentException("NIP/NIDN dosen " + nidn + " belum terdaftar.");
+        }
 
         List<JadwalMengawasUjianGuru> listmengawas=new ArrayList<>();
         listmengawas=pengawasRepository.findByDosen_NidnAndTanggal(nidn, form.tanggal());

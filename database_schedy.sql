@@ -2,7 +2,8 @@
 -- SCHEDY DATABASE SCRIPT (SQL Server / SSMS)
 -- Versi Pembersihan Total (Drop Semua FK dan Semua UQ Constraints Sebelum Drop Tabel)
 -- ==============================================================================
-
+USE schedy_db;
+GO
 -- 1. DROP SEMUA FOREIGN KEY CONSTRAINTS
 DECLARE @sqlFK NVARCHAR(MAX) = N'';
 SELECT @sqlFK += N'ALTER TABLE ' + QUOTENAME(s.name) + '.' + QUOTENAME(t.name) 
@@ -43,6 +44,7 @@ IF OBJECT_ID('dosen', 'U') IS NOT NULL DROP TABLE dosen;
 IF OBJECT_ID('mahasiswa', 'U') IS NOT NULL DROP TABLE mahasiswa;
 IF OBJECT_ID('admin', 'U') IS NOT NULL DROP TABLE admin;
 IF OBJECT_ID('users', 'U') IS NOT NULL DROP TABLE users;
+IF OBJECT_ID('jadwal_mengawasujian_guru', 'U') IS NOT NULL DROP TABLE jadwal_mengawasujian_guru;
 -- Drop tabel sisa demo jika ada
 IF OBJECT_ID('pengguna', 'U') IS NOT NULL DROP TABLE pengguna;
 IF OBJECT_ID('terdaftar', 'U') IS NOT NULL DROP TABLE terdaftar;
@@ -150,9 +152,9 @@ CREATE TABLE jadwal_ujian (
     id_kelas INT NOT NULL,
     tanggal DATE NOT NULL,
     jam_mulai TIME NOT NULL,
-    jenis_ujian VARCHAR(50) NULL, //opsional, kalau mau ditambahkan
-    jam_selesai TIME NULL,  //opsional
-    ruangan VARCHAR(100) NULL,  //opsional
+    jenis_ujian VARCHAR(50) NULL,
+    jam_selesai TIME NULL, 
+    ruangan VARCHAR(100) NULL,
     CONSTRAINT fk_jadwal_ujian_kelas FOREIGN KEY (id_kelas) REFERENCES kelas(id_kelas) ON DELETE CASCADE
 );
 
@@ -161,6 +163,9 @@ CREATE TABLE kelompok_mahasiswa (
     id_kelompok INT IDENTITY(1,1) PRIMARY KEY,
     id_kelas INT NOT NULL,
     nama_kelompok VARCHAR(100) NOT NULL,
+    min_kelompok INT NOT NULL,
+    max_kelompok INT NOT NULL
+
     CONSTRAINT fk_kelompok_kelas FOREIGN KEY (id_kelas) REFERENCES kelas(id_kelas) ON DELETE CASCADE
 );
 
@@ -168,11 +173,12 @@ CREATE TABLE kelompok_mahasiswa (
 CREATE TABLE anggota_kelompok (
     id_kelompok INT NOT NULL,
     id_pengambilan INT NOT NULL,
-    id_kelas INT NULL,
+    npm varchar(20) NOT NULL, 
     PRIMARY KEY (id_kelompok, id_pengambilan),
     UNIQUE (id_pengambilan),
     CONSTRAINT fk_anggota_kelompok FOREIGN KEY (id_kelompok) REFERENCES kelompok_mahasiswa(id_kelompok) ON DELETE CASCADE,
-    CONSTRAINT fk_anggota_pengambilan FOREIGN KEY (id_pengambilan) REFERENCES pengambilan_kelas(id_pengambilan)
+    CONSTRAINT fk_anggota_pengambilan FOREIGN KEY (id_pengambilan) REFERENCES pengambilan_kelas(id_pengambilan),
+    CONSTRAINT fk_anggota_mahasiswa FOREIGN KEY (npm) REFERENCES mahasiswa(npm)
 );
 
 -- Tabel Slot Presentasi
@@ -316,23 +322,23 @@ INSERT INTO pengambilan_kelas (npm, id_kelas) VALUES
 ('6182401077', @klsDasproA);
 
 -- I. KELOMPOK MAHASISWA
-INSERT INTO kelompok_mahasiswa (id_kelas, nama_kelompok) VALUES
-(@klsDasproA, 'Kelompok 1 - ABC'),
-(@klsDasproA, 'Kelompok 2 - BCD');
+INSERT INTO kelompok_mahasiswa (id_kelas, nama_kelompok, min_kelompok, max_kelompok) VALUES
+(@klsDasproA, 'Kelompok 1 - ABC', 2, 5),
+(@klsDasproA, 'Kelompok 2 - BCD', 2, 5);
 
 -- J. ANGGOTA KELOMPOK
 DECLARE @idKel1 INT = (SELECT id_kelompok FROM kelompok_mahasiswa WHERE nama_kelompok = 'Kelompok 1 - ABC' AND id_kelas = @klsDasproA);
 DECLARE @idKel2 INT = (SELECT id_kelompok FROM kelompok_mahasiswa WHERE nama_kelompok = 'Kelompok 2 - BCD' AND id_kelas = @klsDasproA);
 
 -- Kelompok 1: Kendrick, Efrem Andra, Cavell Gunawan
-INSERT INTO anggota_kelompok (id_kelompok, id_pengambilan, id_kelas)
-SELECT @idKel1, id_pengambilan, @klsDasproA
+INSERT INTO anggota_kelompok (id_kelompok, id_pengambilan, npm)
+SELECT @idKel1, id_pengambilan, npm
 FROM pengambilan_kelas
 WHERE npm IN ('6182401049', '6182401019', '6182301029') AND id_kelas = @klsDasproA;
 
 -- Kelompok 2: Rakha, Steven
-INSERT INTO anggota_kelompok (id_kelompok, id_pengambilan, id_kelas)
-SELECT @idKel2, id_pengambilan, @klsDasproA
+INSERT INTO anggota_kelompok (id_kelompok, id_pengambilan, npm)
+SELECT @idKel2, id_pengambilan, npm
 FROM pengambilan_kelas
 WHERE npm IN ('6182401042', '6182401099') AND id_kelas = @klsDasproA;
 

@@ -100,7 +100,13 @@
               th:style="'grid-row: ' + (iterStat.count + 1) + '; grid-column: 1;'">
               08:00
             </div>
-
+            <!-- Kotak pembatas hari dan waktu -->
+            <th:block th:each="hari, urutanHari : ${daftarHari}">
+              <div class="calendar-cell" th:each="waktu, urutanWaktu : ${daftarWaktu}" th:if="${!urutanWaktu.last}"
+                th:style="|grid-column: ${urutanHari.count + 1};
+                    grid-row: ${urutanWaktu.count + 1};|">
+              </div>
+            </th:block>
             <div class="schedule-card" th:each="slot : ${daftarSlot}"
               th:style="|grid-column: ${slot.tanggal.dayOfWeek.value + 1}; grid-row: ${2 + ((slot.jamMulai.hour - 8) * 2) + (slot.jamMulai.minute / 30)} / span ${(slot.durasiMenit + 29) / 30}|">
               <strong th:text="|${slot.kelas.mataKuliah.kodeMatkul} - Kelas ${slot.kelas.namaKelas}|">

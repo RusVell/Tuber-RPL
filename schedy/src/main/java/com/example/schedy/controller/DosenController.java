@@ -231,12 +231,12 @@ public class DosenController {
 
         List<String> daftarWaktu = new ArrayList<>();
 
-        for (int jam = 8; jam < 17; jam++) {
+        for (int jam = 8; jam <= 17; jam++) {
             daftarWaktu.add(String.format("%02d:00", jam));
-            daftarWaktu.add(String.format("%02d:30", jam));
+            if(jam<17){
+            daftarWaktu.add(String.format("%02d:30", jam));}
         }
-        // Penanda batas akhir kalender, bukan slot setengah jam tambahan.
-        daftarWaktu.add("17:00");
+        
 
         model.addAttribute("daftarWaktu", daftarWaktu);
 
@@ -439,17 +439,22 @@ public class DosenController {
         if (idKelompokSelect == null || idSlot == null) {
             return "redirect:/dosen/penetapanJadwal";
         }
-
+        if (idKelompokSelect.size() != idSlot.size()) {
+            return "redirect:/dosen/penetapanJadwal";
+        }
         // Untuk Mengecek apakah ada kelas yang dilih 2 kali ke slot presentasi
         HashSet<Integer> cekDuplikat = new HashSet<>();
 
         for (int i = 0; i < idKelompokSelect.size(); i++) {
-            int idKelompok = idKelompokSelect.get(i);
+            Integer idKelompok = idKelompokSelect.get(i);
+            if (idKelompok == null) {
+                continue;
+            }
             if (!cekDuplikat.add(idKelompok)) {
                 Optional<KelompokMahasiswa> kelompok = kelompokMahasiswaRepository.findById(idKelompok);
                 String namaKelompok = kelompok.get().getNamaKelompok();
                 redirectAttributes.addFlashAttribute("error",
-                "Kelompok " + namaKelompok + " Didaftarkan lebih dari 1 slot presentasi");
+                        "Kelompok " + namaKelompok + " Didaftarkan lebih dari 1 slot presentasi");
                 return "redirect:/dosen/penetapanJadwal";
             }
         }
@@ -457,6 +462,11 @@ public class DosenController {
         Integer idKelas = null;
 
         for (int i = 0; i < idKelompokSelect.size(); i++) {
+            Integer idKelompok = idKelompokSelect.get(i);
+
+            if (idKelompok == null) {
+                continue;
+            }
             Optional<KelompokMahasiswa> kelompokOpt = kelompokMahasiswaRepository.findById(idKelompokSelect.get(i));
             KelompokMahasiswa kelompok = kelompokOpt.get();
 

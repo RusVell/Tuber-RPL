@@ -42,7 +42,6 @@
         <header class="topbar">
             <div class="topbar-actions">
                 <form id="pilih-semester-form" th:action="@{/semester/pilih}" method="post" hidden>
-                    <input type="hidden" name="returnTo" th:value="@{/admin}">
                 </form>
                 <label class="semester-select" for="pilihsemester">
                     <select name="idSemester" id="pilihsemester" form="pilih-semester-form" aria-label="Pilih semester"
