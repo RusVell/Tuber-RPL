@@ -49,6 +49,7 @@ public class ImportCsvDatabaseTest {
                 "text/csv",
                 isiCsv.getBytes(StandardCharsets.UTF_8));
         // 4. Kirim perubahan ke database, lalu kosongkan cache entity.
+        csvService.importAkun(file);
         entityManager.flush();
         entityManager.clear();
 
