@@ -50,8 +50,8 @@ public class ImportCsvDatabaseTest {
                 isiCsv.getBytes(StandardCharsets.UTF_8));
         // 4. Kirim perubahan ke database, lalu kosongkan cache entity.
         csvService.importAkun(file);
-        entityManager.flush();
-        entityManager.clear();
+        entityManager.flush(); // mengirim ke database yang masi ditunda  tapi bs rollback
+        entityManager.clear(); //melepas semua entity dari persistence context jpa
 
         // 5. Ambil kembali akun dari database.
         Users user = usersRepository.findByUsername(npm);
